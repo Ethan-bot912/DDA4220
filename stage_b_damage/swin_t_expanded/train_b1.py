@@ -93,8 +93,9 @@ def make_loader(
     train: bool,
     seed: int | None = None,
     generator: torch.Generator | None = None,
+    workers: int | None = None,
 ) -> DataLoader:
-    workers = int(config["num_workers"])
+    workers = int(config["num_workers"] if workers is None else workers)
     kwargs: dict[str, Any] = {
         "dataset": dataset,
         "batch_size": int(config["batch_size"]),
@@ -220,7 +221,13 @@ def restore_rng(state: dict, loader_generator: torch.Generator) -> None:
     loader_generator.set_state(state["loader"])
 
 
-def validate_dataset_contract(config: dict, manifest: Path, project_root: Path) -> tuple[XBDPostDataset, XBDPostDataset]:
+def validate_dataset_contract(
+    config: dict,
+    manifest: Path,
+    project_root: Path,
+    *,
+    max_open_files: int | None = None,
+) -> tuple[XBDPostDataset, XBDPostDataset]:
     if sha256_file(manifest) != config["manifest_sha256"]:
         raise RuntimeError("Manifest SHA256 does not match config; stop before training")
     # Validate the complete FE-001 contract first. A bounded pilot may take
@@ -228,12 +235,14 @@ def validate_dataset_contract(config: dict, manifest: Path, project_root: Path) 
     full_train = XBDPostDataset(
         manifest, config["train_split"], project_root=project_root,
         crop_size=config["crop_size"], context=config["context"],
-        max_rows=0, max_open_files=config["max_open_files"],
+        max_rows=0,
+        max_open_files=int(config["max_open_files"] if max_open_files is None else max_open_files),
     )
     full_val = XBDPostDataset(
         manifest, config["val_split"], project_root=project_root,
         crop_size=config["crop_size"], context=config["context"],
-        max_rows=0, max_open_files=config["max_open_files"],
+        max_rows=0,
+        max_open_files=int(config["max_open_files"] if max_open_files is None else max_open_files),
     )
     if len(full_train) != config["expected_train_rows"]:
         raise RuntimeError(f"Unexpected train rows: {len(full_train)}")
@@ -248,12 +257,14 @@ def validate_dataset_contract(config: dict, manifest: Path, project_root: Path) 
     train = full_train if not config["max_train"] else XBDPostDataset(
         manifest, config["train_split"], project_root=project_root,
         crop_size=config["crop_size"], context=config["context"],
-        max_rows=config["max_train"], max_open_files=config["max_open_files"],
+        max_rows=config["max_train"],
+        max_open_files=int(config["max_open_files"] if max_open_files is None else max_open_files),
     )
     val = full_val if not config["max_val"] else XBDPostDataset(
         manifest, config["val_split"], project_root=project_root,
         crop_size=config["crop_size"], context=config["context"],
-        max_rows=config["max_val"], max_open_files=config["max_open_files"],
+        max_rows=config["max_val"],
+        max_open_files=int(config["max_open_files"] if max_open_files is None else max_open_files),
     )
     return train, val
 
@@ -298,6 +309,8 @@ def main() -> int:
     parser.add_argument("--max-train", type=int, default=None)
     parser.add_argument("--max-val", type=int, default=None)
     parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--num-workers", type=int, default=None)
+    parser.add_argument("--max-open-files", type=int, default=None)
     args = parser.parse_args()
 
     config, project_root, manifest = load_config(args.config)
@@ -314,6 +327,14 @@ def main() -> int:
         config["max_val"] = args.max_val
     if args.epochs is not None:
         config["epochs"] = args.epochs
+    runtime_workers = int(config["num_workers"] if args.num_workers is None else args.num_workers)
+    runtime_max_open_files = int(
+        config["max_open_files"] if args.max_open_files is None else args.max_open_files
+    )
+    if runtime_workers < 0:
+        raise ValueError("--num-workers must be non-negative")
+    if runtime_max_open_files < 2:
+        raise ValueError("--max-open-files must be at least 2")
     output_dir = (args.output_dir or (args.config.parent / config["output_dir"])).resolve()
     if output_dir.exists() and any(output_dir.iterdir()) and not args.resume:
         raise FileExistsError(f"Output directory is non-empty: {output_dir}; use --resume")
@@ -325,10 +346,16 @@ def main() -> int:
         torch.backends.cuda.matmul.allow_tf32 = bool(config["allow_tf32"])
         torch.backends.cudnn.allow_tf32 = bool(config["allow_tf32"])
     amp_enabled, amp_dtype, scaler = make_amp(device, config)
-    train_ds, val_ds = validate_dataset_contract(config, manifest, project_root)
+    train_ds, val_ds = validate_dataset_contract(
+        config, manifest, project_root, max_open_files=runtime_max_open_files
+    )
     loader_generator = torch.Generator().manual_seed(int(config["seed"]))
-    train_loader = make_loader(train_ds, config, train=True, generator=loader_generator)
-    val_loader = make_loader(val_ds, config, train=False, seed=int(config["seed"]) + 1)
+    train_loader = make_loader(
+        train_ds, config, train=True, generator=loader_generator, workers=runtime_workers
+    )
+    val_loader = make_loader(
+        val_ds, config, train=False, seed=int(config["seed"]) + 1, workers=runtime_workers
+    )
 
     model, weight_name = build_model(
         num_classes=int(config["num_classes"]), pretrained=bool(config["pretrained"])
@@ -392,7 +419,12 @@ def main() -> int:
         "class_weights": weights.detach().cpu().tolist(),
         "acceleration": {
             "amp": amp_enabled,
-            "num_workers": config["num_workers"],
+            "num_workers": runtime_workers,
+            "config_num_workers": config["num_workers"],
+            "runtime_worker_override": args.num_workers is not None,
+            "max_open_files": runtime_max_open_files,
+            "config_max_open_files": config["max_open_files"],
+            "runtime_max_open_files_override": args.max_open_files is not None,
             "pin_memory": config["pin_memory"],
             "persistent_workers": config["persistent_workers"],
             "channels_last": config["channels_last"],
