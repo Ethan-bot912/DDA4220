@@ -16,6 +16,8 @@
 
 完整协议、精确类别计数、数据锁边界、B2-4 warm-start 与 calibration 规则见[7 事件内 Swin-T 对照方案](../../docs/expanded_experiment/WITHIN_EVENT_7EVENT_SWINT_COMPARISON_PLAN.md)。
 
+冠军式后续方案见[实验卡](b2_champion_maskpool/README.md)和[完整配置](../../configs/within_event_7events_b2_champion_maskpool_v1.json)。该方案是冻结的待实现协议，使用 pre-only 建筑定位、共享权重 Siamese decoder、显式时相差分和建筑掩膜 pooling；当前 B2-4 runner 尚不支持它。
+
 ## 准备状态
 
 | 项目 | 冻结值 |
