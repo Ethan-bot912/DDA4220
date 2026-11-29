@@ -16,6 +16,7 @@
 | PERF-002 | CPU 缓存研究已发布 | 四事件；i7-1165G7 CPU；单 seed 对照 | [缓存与 workers](speed_io_cpu_20261025/README.md)；A 组基线不完整，倍数限该环境 |
 | WE-000 | 事件内原始基线完成，test未评估；历史补录 | Matthew/Moore固定tile划分；B1/B2 seed42 attempt01 | [实验卡与划分对照](within_event_mm/original_baseline/README.md)；与EX-001为不同数据条件的诊断比较 |
 | WE-SWIN-7 seed2026 | 7事件event-internal B1、B2-simple与B2-4 seed2026完成，test未评估 | 7事件tile内划分；104,344 train / 22,388 val | [B1](within_event_swin_t_7events/b1_seed2026/README.md)、[B2-simple](within_event_swin_t_7events/b2_simple_seed2026/README.md)、[B2-4](within_event_swin_t_7events/b2_4_seed2026/README.md)；单seed |
+| WE-CHAMPION seed42 Stage 1 | Champion-style建筑定位完成，20/20轮；test未评估 | 7事件冻结tile内划分；104,344 train / 22,388 val；Swin-T U-Net | [Stage 1结果与证据](within_event_champion_seed42/stage1_seed42/README.md)；最佳Val Dice 0.933284，单seed |
 
 ## 准备与历史材料
 

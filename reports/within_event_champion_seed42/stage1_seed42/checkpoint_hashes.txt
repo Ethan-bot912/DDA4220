@@ -1,0 +1,2 @@
+9da72d7dae46ab34f6ccb88376f69566bdbd59a1a8490a7decaf5e101467f94f  localization/best.pt
+7d5036ba7c39d7b2dff5cc6a782f161810710ac18ba65a8cfcb9773197905d52  localization/last.pt

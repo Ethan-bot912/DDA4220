@@ -1,0 +1,497 @@
+{
+  "experiment_id": "within_event_7events_b2_champion_maskpool_seed42_v1",
+  "stage": "localization",
+  "seed": 42,
+  "config_sha256": "039ef82c27ef78839d2442a95742f980de6ab3cc5982d13526d1127f8dfcd704",
+  "config": {
+    "experiment_id": "within_event_7events_b2_champion_maskpool_seed42_v1",
+    "status": "implementation_passed_smoke",
+    "comparison_role": "primary_b2_champion_style_temporal_model",
+    "entrypoint": "stage_b_damage/swin_t_b2_champion_maskpool/run_champion.py",
+    "source_reference": {
+      "name": "xView2 first-place solution",
+      "url": "https://github.com/DIUx-xView/xView2_first_place",
+      "adaptation": "shared-weight pre/post Siamese late fusion with building-mask pooling and ordinal damage heads"
+    },
+    "seed": 42,
+    "seed_plan": [
+      42,
+      2026,
+      3407
+    ],
+    "project_root": "..",
+    "manifest": "dataset/within_event_7events/manifest_classification.csv",
+    "manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+    "split_map_sha256": "d586b076e99201db7998553f01314e4db05d42b5f2d8b6d1df800a7aaa38d3ce",
+    "data_lock_sha256": "3177555c0fa446df65b08bcc4e043fedee8d4e1f103b9da0844732982da66b5f",
+    "output_dir": "../runs/within_event_7events/b2_champion_maskpool/seed42",
+    "train_split": "train",
+    "val_split": "val",
+    "test_split": "test",
+    "train_events": [
+      "hurricane-harvey",
+      "hurricane-matthew",
+      "hurricane-michael",
+      "joplin-tornado",
+      "lower-puna-volcano",
+      "moore-tornado",
+      "tuscaloosa-tornado"
+    ],
+    "val_events": [
+      "hurricane-harvey",
+      "hurricane-matthew",
+      "hurricane-michael",
+      "joplin-tornado",
+      "lower-puna-volcano",
+      "moore-tornado",
+      "tuscaloosa-tornado"
+    ],
+    "test_events": [
+      "hurricane-harvey",
+      "hurricane-matthew",
+      "hurricane-michael",
+      "joplin-tornado",
+      "lower-puna-volcano",
+      "moore-tornado",
+      "tuscaloosa-tornado"
+    ],
+    "expected_train_rows": 104344,
+    "expected_val_rows": 22388,
+    "expected_test_rows": 22422,
+    "expected_train_counts": {
+      "no_damage": 60091,
+      "minor": 21215,
+      "major": 14602,
+      "destroyed": 8436
+    },
+    "expected_val_counts": {
+      "no_damage": 12875,
+      "minor": 4551,
+      "major": 3149,
+      "destroyed": 1813
+    },
+    "expected_test_counts": {
+      "no_damage": 12876,
+      "minor": 4530,
+      "major": 3209,
+      "destroyed": 1807
+    },
+    "task": {
+      "labels": [
+        "no_damage",
+        "minor",
+        "major",
+        "destroyed"
+      ],
+      "label_source": "existing building-level post-disaster damage label",
+      "building_mask_required": true,
+      "mask_leakage_rule": "mask targets are generated from train labels or the pre-localization stage only; validation and test use predicted pre-localization masks",
+      "primary_metric": "damaged_only_macro_f1",
+      "secondary_metrics": [
+        "pooled_macro_f1",
+        "balanced_accuracy",
+        "macro_ap",
+        "binary_damage_f1",
+        "event_macro_f1",
+        "per_class_f1"
+      ],
+      "checkpoint_selection": "validation damaged_only_macro_f1, then pooled_macro_f1 as tie-break",
+      "tie_rule": "earlier_epoch",
+      "success_rule": {
+        "minimum_damaged_only_macro_f1_gain_pp_vs_b1": 2.0,
+        "bootstrap_unit": "tile",
+        "confidence_level": 0.95,
+        "lower_bound_must_exceed_zero": true
+      }
+    },
+    "stage1_localization": {
+      "enabled": true,
+      "name": "pre_building_localization",
+      "input": "pre",
+      "architecture": "swin_t_unet",
+      "encoder_pretrained": "IMAGENET1K_V1",
+      "target": "building_footprint_mask",
+      "training_mask_source": "manifest_projected_building_bbox_or_polygon",
+      "validation_mask_source": "predicted_pre_localization",
+      "test_mask_source": "predicted_pre_localization",
+      "loss": {
+        "dice_weight": 1.0,
+        "focal_weight": 1.0,
+        "focal_gamma": 2.0
+      },
+      "epochs": 20,
+      "early_stopping_patience": 5,
+      "checkpoint_selection": "validation_dice",
+      "output_dir": "../runs/within_event_7events/b2_champion_maskpool/seed42/localization"
+    },
+    "stage2_damage": {
+      "name": "shared_weight_siamese_ordinal_damage",
+      "architecture": "shared_weight_siamese_swin_t_unet",
+      "input_order": [
+        "pre",
+        "post"
+      ],
+      "encoder_weight_sharing": true,
+      "encoder_initialization": "stage1_localization_checkpoint_copied_to_both_temporal_branches",
+      "fusion_location": "late_decoder",
+      "fusion_features": [
+        "f_pre",
+        "f_post",
+        "abs_f_post_minus_f_pre"
+      ],
+      "fusion_operation": "channel_concat_then_1x1_projection",
+      "building_mask_pooling": "masked_mean_pooling_over_predicted_pre_building_mask",
+      "heads": {
+        "four_class_softmax": true,
+        "ordinal_thresholds": [
+          "damage_ge_minor",
+          "damage_ge_major",
+          "damage_ge_destroyed"
+        ],
+        "binary_damage": true
+      },
+      "output_dir": "../runs/within_event_7events/b2_champion_maskpool/seed42/damage"
+    },
+    "crop": {
+      "crop_size": 448,
+      "context": 32,
+      "source": "post_building_bbox_centered_window_projected_to_pre",
+      "resize": "bilinear",
+      "preserve_building_mask": true
+    },
+    "alignment": {
+      "enabled": true,
+      "method": "phase_translation",
+      "max_shift": 6,
+      "downsample": 4,
+      "min_score": 0.05,
+      "apply_before_mask_pooling": true
+    },
+    "radiometric": {
+      "enabled": false,
+      "reason": "first champion-style run must preserve absolute temporal change; add as a later ablation"
+    },
+    "augmentation": {
+      "enabled": true,
+      "paired_spatial_transform": true,
+      "d4": true,
+      "independent_photometric": false,
+      "photometric_probability": 0.15,
+      "brightness": 0.05,
+      "contrast": 0.05,
+      "gamma": 0.04,
+      "misalignment_probability": 0.1,
+      "misalignment_pixels": 2,
+      "pre_dropout_probability": 0.0
+    },
+    "training": {
+      "stage2_epochs": 20,
+      "early_stopping_patience": 5,
+      "batch_size": 4,
+      "gradient_accumulation_steps": 4,
+      "effective_batch_size": 16,
+      "optimizer": "AdamW",
+      "backbone_learning_rate": 2e-05,
+      "decoder_learning_rate": 0.0001,
+      "head_learning_rate": 0.0005,
+      "weight_decay": 0.01,
+      "warmup_epochs": 2,
+      "freeze_localization_encoder_epochs": 0,
+      "ema": true,
+      "ema_decay": 0.999,
+      "class_sampling": {
+        "enabled": true,
+        "minor_major_destroyed_multiplier": 2.0,
+        "replacement": true
+      },
+      "loss": {
+        "four_class_weight": 1.0,
+        "ordinal_weight": 1.0,
+        "binary_damage_weight": 0.5,
+        "dice_mask_weight": 0.5,
+        "focal_gamma": 2.0
+      },
+      "hard_negative_bootstrap": false,
+      "hard_negative_source": "train_only_manifest_fallback",
+      "calibration_fraction": 0.0
+    },
+    "runtime": {
+      "device": "cuda",
+      "num_workers": 4,
+      "max_open_files": 64,
+      "pin_memory": true,
+      "persistent_workers": true,
+      "prefetch_factor": 2,
+      "amp": true,
+      "amp_dtype": "float16",
+      "channels_last": true,
+      "deterministic": true,
+      "allow_tf32": false,
+      "max_train": 0,
+      "max_val": 0,
+      "eval_test": false
+    },
+    "controls": {
+      "b1": "configs/within_event_7events_b1_seed42.json",
+      "architecture_control": "same champion mask-pooling model with post-only input",
+      "intervention_controls": [
+        "real_pre",
+        "zero_pre",
+        "within_event_shuffled_pre"
+      ]
+    },
+    "publication_boundary": {
+      "test_evaluated": false,
+      "raw_data_published": false,
+      "checkpoints_published": false,
+      "prediction_rows_published": false,
+      "publish_config_and_protocol_only": true
+    }
+  },
+  "manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+  "manifest": "/124090403/dda_smoke/DDA4220/dataset/within_event_7events/manifest_classification.csv",
+  "train_rows": 104344,
+  "val_rows": 22388,
+  "class_counts": {
+    "no_damage": 60091,
+    "minor": 21215,
+    "major": 14602,
+    "destroyed": 8436
+  },
+  "environment": {
+    "python": "3.10.12",
+    "torch": "2.4.0a0+f70bd71a48.nv24.06",
+    "numpy": "1.24.4",
+    "platform": "Linux-5.15.0-60-generic-x86_64-with-glibc2.35",
+    "gpu": "NVIDIA GeForce RTX 2080 Ti"
+  },
+  "pretrained": true,
+  "test_evaluated": false,
+  "status": "complete",
+  "completed_epochs": 20,
+  "best_epoch": 19,
+  "best_dice": 0.9332840240567847,
+  "training_seconds": 142829.26657799073,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.2590872252160483,
+      "train_dice": 0.8831321172501264,
+      "val": {
+        "mask_dice": 0.9095113692044984,
+        "mask_bce": 0.04042568072626407
+      },
+      "learning_rate": 9.938441702975689e-05,
+      "epoch_seconds": 7157.702033421025
+    },
+    {
+      "epoch": 2,
+      "loss": 0.11883651619081752,
+      "train_dice": 0.9118690747956606,
+      "val": {
+        "mask_dice": 0.91117805082497,
+        "mask_bce": 0.04387951043754089
+      },
+      "learning_rate": 9.755282581475769e-05,
+      "epoch_seconds": 7143.081707403995
+    },
+    {
+      "epoch": 3,
+      "loss": 0.11049829350866822,
+      "train_dice": 0.9175789440428334,
+      "val": {
+        "mask_dice": 0.916718665465849,
+        "mask_bce": 0.03813635045962036
+      },
+      "learning_rate": 9.45503262094184e-05,
+      "epoch_seconds": 7116.394945384003
+    },
+    {
+      "epoch": 4,
+      "loss": 0.10563792680040085,
+      "train_dice": 0.9212295591666113,
+      "val": {
+        "mask_dice": 0.9203873065459196,
+        "mask_bce": 0.037931508795561744
+      },
+      "learning_rate": 9.045084971874738e-05,
+      "epoch_seconds": 7110.0065860673785
+    },
+    {
+      "epoch": 5,
+      "loss": 0.10204280863136092,
+      "train_dice": 0.9239002312047189,
+      "val": {
+        "mask_dice": 0.922488180011211,
+        "mask_bce": 0.03580904995845536
+      },
+      "learning_rate": 8.535533905932738e-05,
+      "epoch_seconds": 7135.802214668132
+    },
+    {
+      "epoch": 6,
+      "loss": 0.09864827196033721,
+      "train_dice": 0.9264495356621933,
+      "val": {
+        "mask_dice": 0.9222499696376957,
+        "mask_bce": 0.03578654452314747
+      },
+      "learning_rate": 7.938926261462366e-05,
+      "epoch_seconds": 7100.442603246309
+    },
+    {
+      "epoch": 7,
+      "loss": 0.09618941463134771,
+      "train_dice": 0.9282948237472156,
+      "val": {
+        "mask_dice": 0.9246655992620226,
+        "mask_bce": 0.03454948447560514
+      },
+      "learning_rate": 7.269952498697734e-05,
+      "epoch_seconds": 7128.85086560715
+    },
+    {
+      "epoch": 8,
+      "loss": 0.09364463704411333,
+      "train_dice": 0.9301495923981019,
+      "val": {
+        "mask_dice": 0.925570017516759,
+        "mask_bce": 0.03424288024412019
+      },
+      "learning_rate": 6.545084971874738e-05,
+      "epoch_seconds": 7148.965456109494
+    },
+    {
+      "epoch": 9,
+      "loss": 0.09146883086947807,
+      "train_dice": 0.9317985653500658,
+      "val": {
+        "mask_dice": 0.9273684137826559,
+        "mask_bce": 0.03157285751007152
+      },
+      "learning_rate": 5.782172325201156e-05,
+      "epoch_seconds": 7131.9402198735625
+    },
+    {
+      "epoch": 10,
+      "loss": 0.08936856385965346,
+      "train_dice": 0.9333166542134589,
+      "val": {
+        "mask_dice": 0.9275387247217978,
+        "mask_bce": 0.033900898152771634
+      },
+      "learning_rate": 5.000000000000001e-05,
+      "epoch_seconds": 7141.287321532145
+    },
+    {
+      "epoch": 11,
+      "loss": 0.08751749708782418,
+      "train_dice": 0.9347972833103144,
+      "val": {
+        "mask_dice": 0.9279407319184132,
+        "mask_bce": 0.032226493955482174
+      },
+      "learning_rate": 4.217827674798848e-05,
+      "epoch_seconds": 7129.720660516992
+    },
+    {
+      "epoch": 12,
+      "loss": 0.08559865162142417,
+      "train_dice": 0.9361117956027835,
+      "val": {
+        "mask_dice": 0.9296461562129389,
+        "mask_bce": 0.031196116645515432
+      },
+      "learning_rate": 3.454915028125264e-05,
+      "epoch_seconds": 7158.551939744502
+    },
+    {
+      "epoch": 13,
+      "loss": 0.08395590963361785,
+      "train_dice": 0.9373529960475485,
+      "val": {
+        "mask_dice": 0.931239400123438,
+        "mask_bce": 0.030894432474464866
+      },
+      "learning_rate": 2.730047501302267e-05,
+      "epoch_seconds": 7177.420596857555
+    },
+    {
+      "epoch": 14,
+      "loss": 0.08239118554918215,
+      "train_dice": 0.9385142987830661,
+      "val": {
+        "mask_dice": 0.9320663724786172,
+        "mask_bce": 0.030986614617751537
+      },
+      "learning_rate": 2.0610737385376356e-05,
+      "epoch_seconds": 7134.708826582879
+    },
+    {
+      "epoch": 15,
+      "loss": 0.08088801231914747,
+      "train_dice": 0.9396669475123218,
+      "val": {
+        "mask_dice": 0.9323271269134902,
+        "mask_bce": 0.03086207151219611
+      },
+      "learning_rate": 1.464466094067263e-05,
+      "epoch_seconds": 7131.856196962297
+    },
+    {
+      "epoch": 16,
+      "loss": 0.07989872840390878,
+      "train_dice": 0.9403708894136552,
+      "val": {
+        "mask_dice": 0.9326531451207107,
+        "mask_bce": 0.031265597975263244
+      },
+      "learning_rate": 9.549150281252635e-06,
+      "epoch_seconds": 7135.650781487115
+    },
+    {
+      "epoch": 17,
+      "loss": 0.07892813914306453,
+      "train_dice": 0.9411225397242843,
+      "val": {
+        "mask_dice": 0.9327350594523163,
+        "mask_bce": 0.031700737152048276
+      },
+      "learning_rate": 5.4496737905816115e-06,
+      "epoch_seconds": 7159.667539574206
+    },
+    {
+      "epoch": 18,
+      "loss": 0.07809917499195379,
+      "train_dice": 0.9416813406078828,
+      "val": {
+        "mask_dice": 0.9328572148834682,
+        "mask_bce": 0.03181083717832549
+      },
+      "learning_rate": 2.4471741852423237e-06,
+      "epoch_seconds": 7165.511989274062
+    },
+    {
+      "epoch": 19,
+      "loss": 0.07764808597280361,
+      "train_dice": 0.9419808831330035,
+      "val": {
+        "mask_dice": 0.9332840240567847,
+        "mask_bce": 0.031378217658075594
+      },
+      "learning_rate": 6.155829702431171e-07,
+      "epoch_seconds": 7142.864485830069
+    },
+    {
+      "epoch": 20,
+      "loss": 0.0774410323804026,
+      "train_dice": 0.9421922290744086,
+      "val": {
+        "mask_dice": 0.9332566827255432,
+        "mask_bce": 0.03140965965522391
+      },
+      "learning_rate": 0.0,
+      "epoch_seconds": 7148.70311735291
+    }
+  ]
+}
