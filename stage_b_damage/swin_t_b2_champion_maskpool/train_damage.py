@@ -60,6 +60,7 @@ def make_datasets(config: dict, manifest: Path, root: Path, args: argparse.Names
         "context": int(crop["context"]),
         "max_open_files": max_open,
         "seed": int(config["seed"]),
+        "alignment": config.get("alignment", {}),
     }
     train = ChampionDamageDataset(
         manifest,
@@ -217,6 +218,10 @@ def evaluate(model, loader, device, amp_enabled, amp_dtype):
                     "building_index": batch["meta"]["building_index"][index],
                     "label": int(batch["label"][index]),
                     "prediction": int(batch_predictions[index]),
+                    "alignment_dx": int(batch["alignment"]["dx"][index]),
+                    "alignment_dy": int(batch["alignment"]["dy"][index]),
+                    "alignment_score": float(batch["alignment"]["score"][index]),
+                    "alignment_applied": bool(batch["alignment"]["applied"][index]),
                     **{f"prob_{i}": float(probabilities[index, i]) for i in range(4)},
                 }
             )

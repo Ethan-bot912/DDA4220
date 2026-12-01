@@ -78,6 +78,105 @@ def _extract_polygon(value: str) -> list[tuple[float, float]]:
     return list(zip(numbers[0::2], numbers[1::2]))
 
 
+def _translate_spatial(tensor: torch.Tensor, dy: int, dx: int) -> torch.Tensor:
+    """Translate a CHW or 1HW tensor without wrapping at the image boundary."""
+    if dy == 0 and dx == 0:
+        return tensor
+    height, width = tensor.shape[-2:]
+    output = torch.zeros_like(tensor)
+    if dy >= 0:
+        source_y0, source_y1 = 0, height - dy
+        target_y0, target_y1 = dy, height
+    else:
+        source_y0, source_y1 = -dy, height
+        target_y0, target_y1 = 0, height + dy
+    if dx >= 0:
+        source_x0, source_x1 = 0, width - dx
+        target_x0, target_x1 = dx, width
+    else:
+        source_x0, source_x1 = -dx, width
+        target_x0, target_x1 = 0, width + dx
+    if source_y1 > source_y0 and source_x1 > source_x0:
+        output[..., target_y0:target_y1, target_x0:target_x1] = tensor[
+            ..., source_y0:source_y1, source_x0:source_x1
+        ]
+    return output
+
+
+def _estimate_phase_translation(
+    pre: torch.Tensor,
+    post: torch.Tensor,
+    *,
+    downsample: int,
+    max_shift: int,
+    min_score: float,
+) -> tuple[int, int, float, bool]:
+    """Estimate the integer shift that moves the pre image onto the post image."""
+    factor = max(1, int(downsample))
+    pre_gray = pre.float().mean(dim=0, keepdim=True)
+    post_gray = post.float().mean(dim=0, keepdim=True)
+    if pre_gray.shape != post_gray.shape:
+        raise ValueError("Pre and post images must have matching shapes")
+    pre_np = pre_gray.squeeze(0).cpu().numpy()
+    post_np = post_gray.squeeze(0).cpu().numpy()
+    if float(pre_np.std()) < 1e-6 or float(post_np.std()) < 1e-6:
+        return 0, 0, 0.0, False
+
+    def phase_correlation(first: np.ndarray, second: np.ndarray) -> np.ndarray:
+        height, width = first.shape
+        window = np.outer(np.hanning(height), np.hanning(width)).astype(np.float32)
+        first = (first - first.mean()) * window
+        second = (second - second.mean()) * window
+        spectrum = np.fft.fft2(second) * np.conj(np.fft.fft2(first))
+        power = spectrum / np.maximum(np.abs(spectrum), 1e-8)
+        return np.fft.ifft2(power).real
+
+    # Use the configured downsampling for a cheap correlation pre-check.
+    if factor > 1:
+        height, width = pre_np.shape
+        height = height // factor * factor
+        width = width // factor * factor
+        coarse_pre = pre_np[:height, :width].reshape(
+            height // factor, factor, width // factor, factor
+        ).mean(axis=(1, 3))
+        coarse_post = post_np[:height, :width].reshape(
+            height // factor, factor, width // factor, factor
+        ).mean(axis=(1, 3))
+        coarse_correlation = phase_correlation(coarse_pre, coarse_post)
+        if float(coarse_correlation.max()) < float(min_score):
+            return 0, 0, float(coarse_correlation.max()), False
+
+    # Resolve the final integer displacement at native crop resolution.  The
+    # configured motion is only a few pixels, so 4x-only estimation would lose
+    # the difference between, for example, a 5 px and 6 px shift.
+    correlation = phase_correlation(pre_np, post_np)
+    height, width = pre_np.shape
+    peak_y, peak_x = np.unravel_index(int(np.argmax(correlation)), correlation.shape)
+    score = float(correlation[peak_y, peak_x])
+    if score < float(min_score):
+        return 0, 0, score, False
+
+    def subpixel_peak(center: int, axis: int) -> float:
+        size = correlation.shape[axis]
+        before = [peak_y, peak_x]
+        after = [peak_y, peak_x]
+        before[axis] = (center - 1) % size
+        after[axis] = (center + 1) % size
+        left = float(correlation[tuple(before)])
+        middle = float(correlation[tuple((peak_y, peak_x))])
+        right = float(correlation[tuple(after)])
+        denominator = left - 2.0 * middle + right
+        return 0.0 if abs(denominator) < 1e-12 else 0.5 * (left - right) / denominator
+
+    coarse_y = peak_y - height if peak_y > height // 2 else peak_y
+    coarse_x = peak_x - width if peak_x > width // 2 else peak_x
+    dy = int(round(coarse_y + subpixel_peak(peak_y, 0)))
+    dx = int(round(coarse_x + subpixel_peak(peak_x, 1)))
+    if abs(dy) > int(max_shift) or abs(dx) > int(max_shift):
+        return 0, 0, score, False
+    return dy, dx, score, True
+
+
 class ChampionCropBase(Dataset):
     def __init__(
         self,
@@ -91,6 +190,7 @@ class ChampionCropBase(Dataset):
         return_meta: bool = True,
         max_open_files: int = 64,
         augmentation: dict[str, Any] | None = None,
+        alignment: dict[str, Any] | None = None,
         allow_test: bool = False,
         seed: int = 42,
     ) -> None:
@@ -106,6 +206,7 @@ class ChampionCropBase(Dataset):
         self.return_meta = bool(return_meta)
         self.max_open_files = max(1, int(max_open_files))
         self.augmentation = dict(augmentation or {}) if split == "train" else {}
+        self.alignment = dict(alignment or {})
         self.seed = int(seed)
         self._handles: OrderedDict[str, rasterio.DatasetReader] = OrderedDict()
         with self.manifest_path.open("r", newline="", encoding="utf-8") as handle:
@@ -373,6 +474,22 @@ class ChampionDamageDataset(ChampionCropBase):
         pre = self._read_image(pre_source, pre_window)
         post = self._read_image(post_source, post_window)
         mask = self._target_mask(row, pre_window, pre_source, post_source)
+        alignment = {"dx": 0, "dy": 0, "score": 0.0, "applied": False}
+        if self.alignment.get("enabled", False):
+            method = str(self.alignment.get("method", "phase_translation"))
+            if method != "phase_translation":
+                raise ValueError(f"Unsupported alignment method: {method}")
+            dy, dx, score, applied = _estimate_phase_translation(
+                pre,
+                post,
+                downsample=int(self.alignment.get("downsample", 4)),
+                max_shift=int(self.alignment.get("max_shift", 6)),
+                min_score=float(self.alignment.get("min_score", 0.05)),
+            )
+            alignment.update({"dx": dx, "dy": dy, "score": score, "applied": applied})
+            if applied:
+                pre = _translate_spatial(pre, dy, dx)
+                mask = _translate_spatial(mask, dy, dx)
         images, mask = self._spatial_augment([pre, post], mask)
         pre, post = self._photometric_augment(images)
         if self.augmentation.get("enabled", False):
@@ -389,6 +506,7 @@ class ChampionDamageDataset(ChampionCropBase):
             "image": torch.cat((pre, post), dim=0).contiguous(),
             "mask": mask.float(),
             "label": torch.tensor(LABEL_TO_ID[row["damage"]], dtype=torch.long),
+            "alignment": alignment,
         }
         if self.return_meta:
             item["meta"] = {

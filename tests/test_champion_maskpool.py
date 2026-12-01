@@ -16,6 +16,8 @@ from rasterio.transform import from_origin
 from stage_b_damage.swin_t_b2_champion_maskpool.dataset import (
     ChampionDamageDataset,
     ChampionLocalizationDataset,
+    _estimate_phase_translation,
+    _translate_spatial,
 )
 from stage_b_damage.swin_t_b2_champion_maskpool.metrics import metrics_from_confusion
 from stage_b_damage.swin_t_b2_champion_maskpool.modeling import (
@@ -156,6 +158,26 @@ class ChampionContracts(unittest.TestCase):
             ]
         )
         self.assertAlmostEqual(metrics["macro_f1_damage_classes"], float(expected))
+
+    def test_phase_translation_aligns_shifted_pre_image(self) -> None:
+        image = torch.zeros(3, 64, 64)
+        image[:, 16:40, 20:44] = 1.0
+        pre = torch.zeros_like(image)
+        post = torch.zeros_like(image)
+        pre[:, 10:34, 12:36] = image[:, 10:34, 12:36]
+        post[:, 14:38, 18:42] = image[:, 10:34, 12:36]
+        dy, dx, score, applied = _estimate_phase_translation(
+            pre,
+            post,
+            downsample=4,
+            max_shift=8,
+            min_score=0.01,
+        )
+        self.assertTrue(applied)
+        self.assertGreater(score, 0.01)
+        self.assertEqual((dy, dx), (4, 6))
+        aligned = _translate_spatial(pre, dy, dx)
+        self.assertTrue(torch.equal(aligned, post))
 
 
 if __name__ == "__main__":
