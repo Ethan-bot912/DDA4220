@@ -137,6 +137,7 @@ Both backups were generated with a `SHA256SUMS` manifest. The local copy covers
 
 ## Files
 
+- [中文完整实验报告](REPORT_ZH.md)
 - [Final summary](summary.json)
 - [Eight-epoch history](history.jsonl)
 - [Source and configuration hashes](SOURCE_SHA256SUMS.txt)
