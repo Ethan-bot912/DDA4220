@@ -1,8 +1,8 @@
 # Champion-style B2 seed42 完整实验报告
 
-**日期：** 2026-12-01  
-**状态：** 已完成，第 8 轮后早停  
-**测试集：** 未读取  
+**日期：** 2026-12-01
+**状态：** 已完成，第 8 轮后早停
+**测试集：** 未读取
 **代码分支：** `exp/champion-seed42`
 
 ## 1. 结论摘要
@@ -230,4 +230,3 @@ late fusion 有效，也不应继续消耗 12 个 epoch 或另开 seed42 之后�
 - [源码哈希](SOURCE_SHA256SUMS.txt)
 - [checkpoint 哈希](checkpoint_hashes.txt)
 - [英文实验卡](README.md)
-
