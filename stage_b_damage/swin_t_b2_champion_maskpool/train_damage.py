@@ -141,6 +141,7 @@ def train_epoch(
     amp_enabled,
     amp_dtype,
     recycle_every=0,
+    ema=None,
 ):
     model.train()
     totals = Counter()
@@ -165,6 +166,8 @@ def train_epoch(
             scaler.step(optimizer)
             scaler.update()
             optimizer.zero_grad(set_to_none=True)
+            if ema is not None:
+                ema.update(model)
         batch_size = int(labels.numel())
         seen += batch_size
         totals["total"] += float(loss.detach()) * batch_size
@@ -349,9 +352,8 @@ def main() -> int:
             int(config["training"]["gradient_accumulation_steps"]),
             amp_enabled, amp_dtype,
             int(args.max_tasks_per_child or 0),
+            ema,
         )
-        if ema is not None:
-            ema.update(model)
         eval_model = ema.module if ema is not None else model
         metrics, rows = evaluate(eval_model, val_loader, device, amp_enabled, amp_dtype)
         scheduler.step()

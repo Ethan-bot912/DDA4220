@@ -25,6 +25,7 @@ from stage_b_damage.swin_t_b2_champion_maskpool.modeling import (
     ChampionLocalizationModel,
     load_localization_weights,
 )
+from stage_b_damage.swin_t_b2_champion_maskpool.runtime import ModelEMA
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -178,6 +179,16 @@ class ChampionContracts(unittest.TestCase):
         self.assertEqual((dy, dx), (4, 6))
         aligned = _translate_spatial(pre, dy, dx)
         self.assertTrue(torch.equal(aligned, post))
+
+    def test_ema_update_tracks_each_optimizer_step(self) -> None:
+        model = torch.nn.Linear(2, 2)
+        ema = ModelEMA(model, decay=0.5)
+        initial = ema.module.weight.detach().clone()
+        with torch.no_grad():
+            model.weight.fill_(2.0)
+        ema.update(model)
+        expected = initial * 0.5 + 2.0 * 0.5
+        self.assertTrue(torch.allclose(ema.module.weight, expected))
 
 
 if __name__ == "__main__":
