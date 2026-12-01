@@ -46,6 +46,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-val", type=int)
     parser.add_argument("--num-workers", type=int)
     parser.add_argument("--max-open-files", type=int)
+    parser.add_argument("--max-tasks-per-child", type=int, default=0)
     parser.add_argument("--resume", action="store_true")
     return parser.parse_args()
 
@@ -92,7 +93,10 @@ def make_loader(dataset, config: dict, args: argparse.Namespace, *, train: bool,
         "drop_last": False,
     }
     if workers > 0:
-        kwargs["persistent_workers"] = bool(runtime.get("persistent_workers", True))
+        max_tasks = int(getattr(args, "max_tasks_per_child", 0) or 0)
+        kwargs["persistent_workers"] = (
+            bool(runtime.get("persistent_workers", True)) and max_tasks <= 0
+        )
         kwargs["prefetch_factor"] = int(runtime.get("prefetch_factor", 2))
     return DataLoader(**kwargs)
 
@@ -125,12 +129,26 @@ def sampler_for(dataset: ChampionDamageDataset, config: dict, seed: int):
     )
 
 
-def train_epoch(model, loader, optimizer, criterion, scaler, device, accumulation, amp_enabled, amp_dtype):
+def train_epoch(
+    model,
+    loader,
+    optimizer,
+    criterion,
+    scaler,
+    device,
+    accumulation,
+    amp_enabled,
+    amp_dtype,
+    recycle_every=0,
+):
     model.train()
     totals = Counter()
     seen = 0
     optimizer.zero_grad(set_to_none=True)
-    for step, batch in enumerate(loader, start=1):
+    iterator = iter(loader)
+    batches = len(loader)
+    for step in range(1, batches + 1):
+        batch = next(iterator)
         pre = normalize_images(batch["pre"], device)
         post = normalize_images(batch["post"], device)
         labels = batch["label"].to(device)
@@ -158,6 +176,9 @@ def train_epoch(model, loader, optimizer, criterion, scaler, device, accumulatio
                 ),
                 flush=True,
             )
+        if recycle_every > 0 and step < batches and step % recycle_every == 0:
+            del iterator
+            iterator = iter(loader)
     return {name: value / max(seen, 1) for name, value in totals.items()}
 
 
@@ -322,6 +343,7 @@ def main() -> int:
             model, train_loader, optimizer, criterion, scaler, device,
             int(config["training"]["gradient_accumulation_steps"]),
             amp_enabled, amp_dtype,
+            int(args.max_tasks_per_child or 0),
         )
         if ema is not None:
             ema.update(model)
