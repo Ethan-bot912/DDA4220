@@ -17,7 +17,7 @@
   "project_root": "..",
   "manifest": "dataset/final_event_holdout_19/manifest_classification.csv",
   "manifest_sha256": "0e4dcc5a16aa9d046b56e34a1e5ec6831e33a2ab936b17ffc3df57d58fbab1a4",
-  "split_map_sha256": "701194dc214ffb223dd6e0d10b2c1d161c43c3abd94e735aa41207fe5fa1182b",
+  "split_map_sha256": "34226994a5bb8235d59230a6a1ae3c6b8a5fcadb639572339f5aa9ef7df7e8ab",
   "data_lock_sha256": "3177555c0fa446df65b08bcc4e043fedee8d4e1f103b9da0844732982da66b5f",
   "output_dir": "../runs/final_event_holdout_19/b2_champion_maskpool/seed42",
   "train_split": "train",
