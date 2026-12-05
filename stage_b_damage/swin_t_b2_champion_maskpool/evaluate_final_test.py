@@ -1,0 +1,118 @@
+"""Evaluate one frozen Champion checkpoint on the sealed event-level test set.
+
+This command is deliberately separate from training. It requires
+``--allow-test`` and never changes the config's publication boundary. Run it
+only after every seed/control checkpoint and all model-selection decisions are
+frozen.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import torch
+from torch.utils.data import DataLoader
+
+from .dataset import ChampionDamageDataset
+from .modeling import ChampionDamageModel
+from .runtime import (
+    atomic_json,
+    choose_device,
+    load_config,
+    normalize_images,
+    seed_everything,
+    sha256_file,
+)
+from .train_damage import evaluate
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--intervention", choices=("real", "zero_pre", "shuffled_pre"), default="real")
+    parser.add_argument("--device", default="cuda")
+    parser.add_argument("--num-workers", type=int)
+    parser.add_argument("--max-open-files", type=int)
+    parser.add_argument("--batch-size", type=int)
+    parser.add_argument("--allow-test", action="store_true")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    if not args.allow_test:
+        raise SystemExit("Refusing sealed-test evaluation without --allow-test")
+    config, root, manifest = load_config(args.config)
+    if sha256_file(manifest) != config["manifest_sha256"]:
+        raise RuntimeError("Manifest SHA256 differs from frozen config")
+    checkpoint_path = args.checkpoint.resolve()
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    device = choose_device(args.device)
+    seed_everything(int(config["seed"]), bool(config["runtime"].get("deterministic", True)))
+    crop = config["crop"]
+    dataset = ChampionDamageDataset(
+        manifest,
+        "test",
+        project_root=root,
+        crop_size=int(crop["crop_size"]),
+        context=int(crop["context"]),
+        max_open_files=int(args.max_open_files or config["runtime"].get("max_open_files", 64)),
+        augmentation={},
+        alignment=config.get("alignment", {}),
+        intervention=args.intervention,
+        allow_test=True,
+        seed=int(config["seed"]),
+    )
+    workers = int(args.num_workers if args.num_workers is not None else config["runtime"].get("num_workers", 4))
+    loader = DataLoader(
+        dataset,
+        batch_size=int(args.batch_size or config["training"]["batch_size"]),
+        shuffle=False,
+        num_workers=workers,
+        pin_memory=bool(config["runtime"].get("pin_memory", True)),
+        persistent_workers=workers > 0 and bool(config["runtime"].get("persistent_workers", True)),
+        prefetch_factor=int(config["runtime"].get("prefetch_factor", 2)) if workers > 0 else None,
+    )
+    model = ChampionDamageModel(pretrained=False, num_classes=len(config["task"]["labels"]), head_dropout=0.2)
+    state = checkpoint.get("ema_model") or checkpoint.get("model") or checkpoint.get("state_dict")
+    if not isinstance(state, dict):
+        raise TypeError("Checkpoint does not contain a model state")
+    model.load_state_dict(state)
+    model = model.to(device).to(memory_format=torch.channels_last)
+    amp_enabled = bool(config["runtime"].get("amp", True)) and device.type == "cuda"
+    amp_dtype = torch.float16 if config["runtime"].get("amp_dtype", "float16") == "float16" else torch.bfloat16
+    metrics, rows = evaluate(model, loader, device, amp_enabled, amp_dtype)
+    output = args.output_dir.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    with (output / "predictions_test.csv").open("w", newline="", encoding="utf-8") as handle:
+        import csv
+
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    payload = {
+        "experiment_id": config["experiment_id"],
+        "split": "test",
+        "intervention": args.intervention,
+        "seed": int(config["seed"]),
+        "test_events": config["test_events"],
+        "rows": len(dataset),
+        "config_sha256": sha256_file(args.config),
+        "manifest_sha256": sha256_file(manifest),
+        "checkpoint": str(checkpoint_path),
+        "checkpoint_sha256": sha256_file(checkpoint_path),
+        "test_evaluated": True,
+        "metrics": metrics,
+    }
+    atomic_json(output / "metrics_test.json", payload)
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
+    dataset.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

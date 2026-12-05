@@ -75,7 +75,10 @@ def make_datasets(config: dict, manifest: Path, root: Path, args: argparse.Names
         "val",
         max_rows=int(args.max_val or config["runtime"].get("max_val", 0)),
         augmentation={},
-        intervention="real",
+        # Evaluate the same intervention used for training.  For the final
+        # Champion B1 control this is ``zero_pre``; using real pre-images here
+        # would select a checkpoint with information unavailable to B1.
+        intervention=args.intervention,
         **loader_args,
     )
     return train, val
