@@ -391,7 +391,160 @@ Test 是否仍未评估：
 
 任何一项为空，不启动正式训练。
 
-## 10. 关联文档
+## 10. 追加外部事件 Test 的推荐配置
+
+### 10.1 推荐方案
+
+不要修改原来的 `dataset/within_event_7events/manifest_classification.csv`，也不要把新事件直接追加到现有 Test split。这样会改变 manifest SHA256，使已有配置、Stage 1/Stage 2 checkpoint 和报告全部失去原有数据身份。
+
+推荐建立一个**独立的 evaluation-only manifest**：
+
+```text
+dataset/within_event_7events_external_test/
+  manifest_classification.csv
+  split_map.csv
+  split_report.json
+  geotiff_audit.json
+  data_lock.json
+```
+
+所有新增外部事件在这个 manifest 中的 `split` 必须统一写为 `test`。训练仍然使用原来的 7-event manifest。
+
+### 10.2 优先使用此前已预留的三个事件
+
+此前 7-event 数据准备已经正式排除了以下完整事件：
+
+```text
+nepal-flooding
+hurricane-florence
+santa-rosa-wildfire
+```
+
+它们没有参与当前 7-event model 的训练、验证、超参数选择或 checkpoint 选择，因此是最稳妥、最容易解释的外部事件测试集。
+
+推荐把它们作为 **primary external test**：
+
+```text
+External-Test-3 = nepal-flooding + hurricane-florence + santa-rosa-wildfire
+```
+
+优点：
+
+- 事件身份在结果出来前已经确定；
+- 已有数据准备文档把它们定义为保留测试事件；
+- 同时覆盖洪水、飓风和野火；
+- 不像一次性加入 12 个事件那样显著拉长数据准备和审计时间；
+- 可以与原来的 7-event internal test 分开报告。
+
+### 10.3 是否加入其余 12 个事件
+
+相对当前 7 个训练事件，其余 12 个未见事件为：
+
+```text
+hurricane-florence
+guatemala-volcano
+mexico-earthquake
+midwest-flooding
+nepal-flooding
+palu-tsunami
+pinery-bushfire
+portugal-wildfire
+santa-rosa-wildfire
+socal-fire
+sunda-tsunami
+woolsey-fire
+```
+
+全部加入时，外部测试规模约为 262,203 栋建筑。它可以提供更广的灾害类型覆盖，但对当前 final 不是首选：
+
+- 需要先准备、校验并冻结更多原始影像；
+- 不同事件类别分布差异很大；
+- 大类事件会主导合并指标；
+- 必须逐事件报告，不能用单一 pooled Accuracy 代替；
+- 在看完部分事件成绩后再挑选测试事件会造成事后选择偏差。
+
+建议：
+
+1. **主表使用 External-Test-3**；
+2. 如果数据和算力足够，再把全部 12 个事件作为一个预先冻结的 secondary sensitivity set；
+3. 先确定并提交事件列表，再运行 evaluator；
+4. 不能根据 test 结果删除表现差的事件。
+
+### 10.4 配置规则
+
+不要把外部测试 manifest 直接替换进训练配置。推荐保留训练配置作为 model/checkpoint 合同，额外提供 test-only overlay：
+
+```json
+{
+  "evaluation_id": "within_event_7events_external_test_3events_v1",
+  "status": "frozen_before_test",
+  "seed": "<same as checkpoint seed>",
+  "model_config": "configs/within_event_7events_b2_champion_maskpool_seed42.json",
+  "model_checkpoint": "<frozen Stage 2 best.pt>",
+  "intervention": "real",
+  "test_manifest": "dataset/within_event_7events_external_test/manifest_classification.csv",
+  "test_manifest_sha256": "<fill-and-freeze>",
+  "test_events": [
+    "nepal-flooding",
+    "hurricane-florence",
+    "santa-rosa-wildfire"
+  ],
+  "expected_test_rows": "<fill-after-audit>",
+  "test_evaluated": false
+}
+```
+
+B1 控制把 `intervention` 改为 `zero_pre`，并使用同一 seed 的 Champion B1 checkpoint。B2 和 B1 必须分别生成 overlay，不能共用一个输出目录。
+
+### 10.5 Evaluator 必须增加的约束
+
+当前 `evaluate_final_test.py` 只接收一个 `--config`，会从训练配置中读取原 manifest。要支持独立外部测试，至少应增加：
+
+```text
+--test-manifest
+--expected-test-manifest-sha256
+--expected-model-config-sha256
+--expected-seed
+--expected-intervention
+```
+
+运行前必须断言：
+
+- checkpoint 内 canonical config hash 等于预期训练配置；
+- checkpoint seed 等于配置 seed；
+- checkpoint 对应 B2 real 或 B1 zero_pre；
+- external manifest SHA 与冻结值一致；
+- external manifest 的所有事件均不在原 Train/Val 中；
+- 输出目录为空；
+- `--allow-test` 只在最终冻结后使用；
+- 同一 checkpoint + test manifest 只能产生一个登记结果。
+
+在 evaluator 支持独立 test manifest 前，不要通过临时修改训练 config 的 manifest hash 来绕过检查。
+
+### 10.6 报告方式
+
+最终至少保留两张完全分开的表：
+
+| 测试范围 | 用途 |
+| --- | --- |
+| 7-event internal sealed test | 同一事件内、未见 tile 的空间泛化 |
+| External-Test-3 | 完全未见灾害事件的跨事件泛化 |
+
+每张表都要报告：
+
+- 每个 seed；
+- B2 real 与 B1 zero_pre 的配对差值；
+- Accuracy、four-class Macro-F1、damage-only Macro-F1；
+- Balanced Accuracy、binary damage F1；
+- 每类 Precision / Recall / F1 / support；
+- 每个事件的 Macro-F1 和 support；
+- 三 seed 均值、样本标准差；
+- tile-level paired bootstrap；
+- event-level 结果，避免把同一事件内的 tile 当成完全独立样本。
+
+外部测试仍属于 building-crop classification 实验：crop 位置来自 manifest 建筑框。若要宣称完全无 bbox 的端到端检测，需要另行修改输入和定位流程，不能沿用本表。
+
+## 11. 关联文档
 
 - [7-event 实验协议](WITHIN_EVENT_7EVENT_SWINT_COMPARISON_PLAN.md)
 - [Champion-style 方案](CHAMPION_STYLE_SIAMESE_MASKPOOL_PLAN.md)
