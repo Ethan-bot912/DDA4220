@@ -51,18 +51,20 @@ python tools\build_final_event_holdout.py
 
 如果数据不在仓库默认位置，使用 `--source` 和 `--output` 指定路径。运行后必须核对 `split_report.json` 的三侧行数、事件列表和哈希；不要手工修改 manifest。
 
-## 四次最终运行
+## 六次最终运行
 
-四个模型配置已经写入 `configs/`：
+六个模型配置已经写入 `configs/`：
 
 ```text
 final_event_holdout_19_b2_champion_maskpool_seed42.json
 final_event_holdout_19_b2_champion_maskpool_seed2026.json
 final_event_holdout_19_b2_champion_maskpool_seed3407.json
 final_event_holdout_19_b1_champion_zero_pre_seed42.json
+final_event_holdout_19_b1_champion_zero_pre_seed2026.json
+final_event_holdout_19_b1_champion_zero_pre_seed3407.json
 ```
 
-前三个是相同 Champion B2 配置的三个 seed：42、2026、3407。第四个是 **Champion 架构的 B1 控制**：保留相同的 Stage 1 mask-pooling、Siamese 主干、训练预算和损失，但通过 `zero_pre` 将灾前像素置零。这样可以比较“真实 pre/post”与“同一 Champion 管线但没有灾前外观信息”的差异。它不是旧的 224×224 B1，不能把两者混称。
+前三个是相同 Champion B2 配置的三个 seed：42、2026、3407。后三个是 **Champion 架构的 B1 控制**，也覆盖相同的三个 seed：保留相同的 Stage 1 mask-pooling、Siamese 主干、训练预算和损失，但通过 `zero_pre` 将灾前像素置零。B1 也必须跑三个 seed；若 B2 跑三个 seed而 B1只有 seed42，B2与B1的差异会混入随机种子波动，无法给出稳定的控制比较。这样可以比较“真实 pre/post”与“同一 Champion 管线但没有灾前外观信息”的差异。它不是旧的 224×224 B1，不能把两者混称。
 
 Champion 的固定设置保持不变：448×448 crop、context 32、phase translation、共享权重 pre/post Swin-T U-Net、`f_pre/f_post/abs_diff` late fusion、预测灾前 mask pooling、four-class + ordinal + binary heads、AdamW、EMA、20 epochs、validation damage-only Macro-F1 选点。
 
@@ -100,12 +102,22 @@ python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage `
   --intervention real --device cuda --num-workers 4 --max-open-files 64
 ```
 
-最后运行 Champion B1 控制。它复用 seed42 的 Stage 1 localization checkpoint，但损伤训练、验证和测试都使用 `zero_pre`：
+最后运行 Champion B1 控制。每个 B1 seed 复用同 seed 的 Stage 1 localization checkpoint，但损伤训练、验证和测试都使用 `zero_pre`：
 
 ```powershell
 python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage `
   --config configs\final_event_holdout_19_b1_champion_zero_pre_seed42.json `
   --stage1-checkpoint runs\final_event_holdout_19\b2_champion_maskpool\seed42\localization\best.pt `
+  --intervention zero_pre --device cuda --num-workers 4 --max-open-files 64
+
+python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage `
+  --config configs\final_event_holdout_19_b1_champion_zero_pre_seed2026.json `
+  --stage1-checkpoint runs\final_event_holdout_19\b2_champion_maskpool\seed2026\localization\best.pt `
+  --intervention zero_pre --device cuda --num-workers 4 --max-open-files 64
+
+python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage `
+  --config configs\final_event_holdout_19_b1_champion_zero_pre_seed3407.json `
+  --stage1-checkpoint runs\final_event_holdout_19\b2_champion_maskpool\seed3407\localization\best.pt `
   --intervention zero_pre --device cuda --num-workers 4 --max-open-files 64
 ```
 
@@ -113,7 +125,7 @@ python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage `
 
 ## 封闭测试规则
 
-所有四个 checkpoint、early-stopping 结果和配置都冻结后，才运行测试。训练阶段不会读取 test split。使用独立 evaluator，并显式传入 `--allow-test`：
+所有六个 checkpoint、early-stopping 结果和配置都冻结后，才运行测试。训练阶段不会读取 test split。使用独立 evaluator，并显式传入 `--allow-test`：
 
 ```powershell
 python -u -m stage_b_damage.swin_t_b2_champion_maskpool.evaluate_final_test `
@@ -123,8 +135,8 @@ python -u -m stage_b_damage.swin_t_b2_champion_maskpool.evaluate_final_test `
   --intervention real --device cuda --allow-test
 ```
 
-对 seed2026、seed3407 使用对应配置和 checkpoint；对 B1 使用 `final_event_holdout_19_b1_champion_zero_pre_seed42.json`、`b1_champion_zero_pre/seed42/damage/zero_pre/best.pt` 和 `--intervention zero_pre`。四个测试结果分别保存，不根据 test 分数重新选模型或修改配置。
+对 B2 seed2026、seed3407 使用对应配置和 checkpoint；对 B1 的三个 seed 分别使用对应的 `final_event_holdout_19_b1_champion_zero_pre_seed*.json`、`b1_champion_zero_pre/seed*/damage/zero_pre/best.pt` 和 `--intervention zero_pre`。六个测试结果分别保存，不根据 test 分数重新选模型或修改配置。
 
-最终报告至少包含 pooled accuracy、four-class Macro-F1、damage-only Macro-F1、balanced accuracy、binary damage F1、每类 precision/recall/F1、混淆矩阵、每个测试事件的 Macro-F1，以及三 seed 的均值和标准差。测试集结果只能报告一次；不能把 test 结果用于再次训练、阈值调整或选择 Champion seed。
+最终报告至少包含 pooled accuracy、four-class Macro-F1、damage-only Macro-F1、balanced accuracy、binary damage F1、每类 precision/recall/F1、混淆矩阵、每个测试事件的 Macro-F1，以及 B2 三 seed 和 B1 三 seed 各自的均值、标准差与逐 seed 配对差异。测试集结果只能报告一次；不能把 test 结果用于再次训练、阈值调整或选择 Champion seed。
 
 原始 GeoTIFF、manifest、checkpoint 和逐建筑预测不上传 GitHub。GitHub 只保存配置、生成脚本、协议和最终小型指标报告。

@@ -18,7 +18,7 @@
 | WE-SWIN-7 seed2026 | 7事件event-internal B1、B2-simple与B2-4 seed2026完成，test未评估 | 7事件tile内划分；104,344 train / 22,388 val | [B1](within_event_swin_t_7events/b1_seed2026/README.md)、[B2-simple](within_event_swin_t_7events/b2_simple_seed2026/README.md)、[B2-4](within_event_swin_t_7events/b2_4_seed2026/README.md)；单seed |
 | WE-CHAMPION seed42 Stage 1 | Champion-style建筑定位完成，20/20轮；test未评估 | 7事件冻结tile内划分；104,344 train / 22,388 val；Swin-T U-Net | [Stage 1结果与证据](within_event_champion_seed42/stage1_seed42/README.md)；最佳Val Dice 0.933284，单seed |
 | WE-CHAMPION seed42 Stage 2 | Champion-style时相损伤分类完成，Epoch 17早停；test未评估 | 与Stage 1相同的数据划分；seed42；shared-weight Siamese Swin-T U-Net | [完整汇总与Stage 2报告](within_event_champion_seed42/README.md)；最佳Epoch 10，damage-only Macro-F1 0.705251 |
-| FINAL-HELDOUT | 最终四次运行配置已冻结，等待队友训练；test未评估 | 19事件；15事件内部 train/val；4完整事件 sealed test；Champion B2 seeds 42/2026/3407 + Champion B1 zero_pre seed42 | [交接入口](FINAL_EVENT_HELDOUT_READY.md)、[详细方案](../docs/expanded_experiment/FINAL_EVENT_HELDOUT_CHAMPION_PLAN_ZH.md) |
+| FINAL-HELDOUT | 最终六次运行配置已冻结，等待队友训练；test未评估 | 19事件；15事件内部 train/val；4完整事件 sealed test；Champion B2 与 B1 zero_pre 均为 seeds 42/2026/3407 | [交接入口](FINAL_EVENT_HELDOUT_READY.md)、[详细方案](../docs/expanded_experiment/FINAL_EVENT_HELDOUT_CHAMPION_PLAN_ZH.md) |
 
 ## 准备与历史材料
 
