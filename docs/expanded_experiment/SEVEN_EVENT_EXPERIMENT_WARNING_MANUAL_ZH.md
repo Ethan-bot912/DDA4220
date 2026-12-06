@@ -571,7 +571,110 @@ B1 控制把 `intervention` 改为 `zero_pre`，并使用同一 seed 的 Champio
 
 外部测试仍属于 building-crop classification 实验：crop 位置来自 manifest 建筑框。若要宣称完全无 bbox 的端到端检测，需要另行修改输入和定位流程，不能沿用本表。
 
-## 11. 关联文档
+## 11. 共用 seed42 Stage 1 的三 seed 复用约定
+
+为了节省时间，最终七事件实验采用一个固定的 Stage 1：
+
+```text
+seed42 Stage 1 best.pt
+SHA256 = 9da72d7dae46ab34f6ccb88376f69566bdbd59a1a8490a7decaf5e101467f94f
+```
+
+这个 checkpoint 会同时作为 seed42、seed2026、seed3407 三个 Stage 2 训练的共享初始化。
+
+这不是“三个 Stage 2 都使用 seed42”。准确规则是：
+
+- Stage 1 checkpoint 固定为 seed42；
+- Stage 2 data sampler、augmentation、dropout 和初始化补充仍分别使用 42、2026、3407；
+- 三个结果必须记录 `stage1_shared_seed=42` 和各自的 `stage2_seed`；
+- 报告中要明确这是“shared Stage 1”设计，不能把 Stage 1 的 seed 变化计入多 seed 方差。
+
+对应配置：
+
+```text
+configs/within_event_7events_b2_champion_maskpool_seed42.json
+configs/within_event_7events_b2_champion_maskpool_seed2026.json
+configs/within_event_7events_b2_champion_maskpool_seed3407.json
+
+configs/within_event_7events_b1_champion_zero_pre_seed42.json
+configs/within_event_7events_b1_champion_zero_pre_seed2026.json
+configs/within_event_7events_b1_champion_zero_pre_seed3407.json
+```
+
+所有配置都绑定同一份七事件 manifest，并保留各自的 Stage 2 seed 和独立输出目录。
+
+### 11.1 启动 B2
+
+必须显式传入共享 Stage 1：
+
+```bash
+python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage \
+  --config configs/within_event_7events_b2_champion_maskpool_seed42.json \
+  --stage1-checkpoint /shared/champion_seed42/localization/best.pt \
+  --intervention real \
+  --device cuda \
+  --num-workers 2 \
+  --max-open-files 4 \
+  --max-tasks-per-child 2000
+```
+
+seed2026 和 seed3407 只替换 `--config`，`--stage1-checkpoint` 指向同一个文件。
+
+### 11.2 启动 B1
+
+B1 使用 Champion 架构，但训练、验证和测试都采用 `zero_pre`：
+
+```bash
+python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage \
+  --config configs/within_event_7events_b1_champion_zero_pre_seed2026.json \
+  --stage1-checkpoint /shared/champion_seed42/localization/best.pt \
+  --intervention zero_pre \
+  --device cuda \
+  --num-workers 2 \
+  --max-open-files 4 \
+  --max-tasks-per-child 2000
+```
+
+不要用 `run_champion.py --stage all` 跑 seed2026 或 seed3407，因为它会尝试按新 seed 寻找或训练自己的 Stage 1。这里只运行 damage 阶段。
+
+### 11.3 复用前的强制校验
+
+加载 Stage 1 时必须同时检查：
+
+- `best.pt` SHA256；
+- checkpoint 内的 `manifest_sha256`；
+- 当前训练配置的 `manifest_sha256`；
+- checkpoint 内记录的 Stage 1 最佳 epoch。
+
+训练代码已增加 manifest 一致性检查：共享权重可以和不同 Stage 2 seed 配置搭配，但不能和不同数据版本的 manifest 搭配。验证时使用与训练相同的 intervention，避免 B1 用真实灾前图选择 checkpoint。
+
+### 11.4 最少共享包
+
+发布给队友的共享包应至少包含：
+
+```text
+localization/best.pt
+manifest_classification.csv
+split_map.csv
+
+configs/within_event_7events_b2_champion_maskpool_seed42.json
+configs/within_event_7events_b2_champion_maskpool_seed2026.json
+configs/within_event_7events_b2_champion_maskpool_seed3407.json
+configs/within_event_7events_b1_champion_zero_pre_seed42.json
+configs/within_event_7events_b1_champion_zero_pre_seed2026.json
+configs/within_event_7events_b1_champion_zero_pre_seed3407.json
+
+SHA256SUMS.txt
+README_ZH.md
+```
+
+如果 `split_report.json` 和 `data_lock.json` 存在，应一并共享。原始影像、Stage 1 `last.pt`、旧 Stage 2 checkpoint 和 Python 环境不需要塞进同一个包。
+
+权重和完整 manifest 体积较大，按仓库规则放在 Release 或学校共享存储；普通 Git 只保留配置、文档和哈希。
+
+共享包的完整说明见 [Champion 共享 Stage 1 包](CHAMPION_SHARED_STAGE1_PACKAGE_README_ZH.md)。
+
+## 12. 关联文档
 
 - [7-event 实验协议](WITHIN_EVENT_7EVENT_SWINT_COMPARISON_PLAN.md)
 - [Champion-style 方案](CHAMPION_STYLE_SIAMESE_MASKPOOL_PLAN.md)

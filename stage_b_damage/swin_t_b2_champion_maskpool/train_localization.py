@@ -159,6 +159,12 @@ def main() -> int:
         raise RuntimeError("Manifest hash differs from frozen config")
     if bool(config["publication_boundary"].get("test_evaluated")):
         raise RuntimeError("This experiment must start with sealed test disabled")
+    shared_stage1 = config.get("shared_stage1")
+    if shared_stage1 and not bool(shared_stage1.get("allow_stage1_training", False)):
+        raise RuntimeError(
+            "This config uses a shared Stage 1 checkpoint; "
+            "run only train_damage with --stage1-checkpoint"
+        )
     output_dir = (
         args.output_dir
         or (args.config.parent / config["stage1_localization"]["output_dir"])

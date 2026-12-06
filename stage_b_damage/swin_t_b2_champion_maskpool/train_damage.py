@@ -75,7 +75,9 @@ def make_datasets(config: dict, manifest: Path, root: Path, args: argparse.Names
         "val",
         max_rows=int(args.max_val or config["runtime"].get("max_val", 0)),
         augmentation={},
-        intervention="real",
+        # B1 must be selected and evaluated with the same intervention used
+        # during training; otherwise it would see real pre-disaster imagery.
+        intervention=args.intervention,
         **loader_args,
     )
     return train, val
@@ -254,6 +256,15 @@ def main() -> int:
     ).resolve()
     if not stage1_checkpoint.is_file():
         raise FileNotFoundError(f"Stage-1 localization checkpoint missing: {stage1_checkpoint}")
+    shared_stage1 = config.get("shared_stage1")
+    if shared_stage1:
+        expected_stage1_hash = str(shared_stage1["sha256"])
+        actual_stage1_hash = sha256_file(stage1_checkpoint)
+        if actual_stage1_hash != expected_stage1_hash:
+            raise RuntimeError(
+                "Stage-1 checkpoint SHA256 differs from the shared checkpoint: "
+                f"actual={actual_stage1_hash}, expected={expected_stage1_hash}"
+            )
     output_dir = (
         args.output_dir
         or (args.config.parent / config["stage2_damage"]["output_dir"])
@@ -280,7 +291,11 @@ def main() -> int:
         num_classes=len(config["task"]["labels"]),
         head_dropout=0.2,
     ).to(device)
-    warm_start = load_localization_weights(model, str(stage1_checkpoint))
+    warm_start = load_localization_weights(
+        model,
+        str(stage1_checkpoint),
+        expected_manifest_sha256=config["manifest_sha256"],
+    )
     model = model.to(memory_format=torch.channels_last)
     weights = class_weights(train_ds)
     criterion = DamageLoss(config["training"]["loss"], weights)

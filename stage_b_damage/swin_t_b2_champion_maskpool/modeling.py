@@ -171,11 +171,22 @@ class ChampionDamageModel(nn.Module):
 def load_localization_weights(
     model: ChampionDamageModel,
     checkpoint_path: str,
+    expected_manifest_sha256: str | None = None,
 ) -> dict[str, Any]:
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     state = checkpoint.get("model") or checkpoint.get("state_dict") or checkpoint
     if not isinstance(state, dict):
         raise TypeError("Localization checkpoint does not contain model weights")
+    checkpoint_manifest_sha256 = checkpoint.get("manifest_sha256")
+    if (
+        expected_manifest_sha256 is not None
+        and checkpoint_manifest_sha256 != expected_manifest_sha256
+    ):
+        raise RuntimeError(
+            "Localization checkpoint manifest differs from the current experiment: "
+            f"checkpoint={checkpoint_manifest_sha256!r}, "
+            f"expected={expected_manifest_sha256!r}"
+        )
     missing, unexpected = model.load_state_dict(state, strict=False)
     allowed_missing = {
         "fusion.0.weight",
@@ -213,6 +224,6 @@ def load_localization_weights(
         "loaded_tensors": len(state) - len(unexpected),
         "new_tensor_count": len(missing),
         "epoch": checkpoint.get("epoch"),
-        "manifest_sha256": checkpoint.get("manifest_sha256"),
+        "manifest_sha256": checkpoint_manifest_sha256,
         "config_sha256": checkpoint.get("config_sha256"),
     }

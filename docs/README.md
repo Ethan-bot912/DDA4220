@@ -21,6 +21,7 @@
 | 7 事件内 Swin-T 对照（计划） | [B1、B2-simple、B2-4 冻结方案](expanded_experiment/WITHIN_EVENT_7EVENT_SWINT_COMPARISON_PLAN.md)、[实验卡](../reports/within_event_swin_t_7events/README.md) |
 | 7 事件内 Champion-style seed42 | [Stage 1/Stage 2 全部结果、比较与限制](../reports/within_event_champion_seed42/README.md) |
 | 7 事件训练前必读 | [实验预警手册](expanded_experiment/SEVEN_EVENT_EXPERIMENT_WARNING_MANUAL_ZH.md) |
+| Champion 共享 Stage 1 | [七事件权重、清单与多 seed 配置](expanded_experiment/CHAMPION_SHARED_STAGE1_PACKAGE_README_ZH.md) |
 | 提速的证据与适用边界 | [训练与效率说明](training.md) |
 | 实验身份、种子与记录 | [实验管理](experiment_management.md) |
 | 课程写作 | [paper 入口](../paper/README.md) |

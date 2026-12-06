@@ -139,6 +139,18 @@ class ChampionContracts(unittest.TestCase):
             report = load_localization_weights(damage, str(checkpoint))
             self.assertEqual(report["manifest_sha256"], "manifest")
             self.assertGreater(report["new_tensor_count"], 0)
+            report = load_localization_weights(
+                damage,
+                str(checkpoint),
+                expected_manifest_sha256="manifest",
+            )
+            self.assertEqual(report["manifest_sha256"], "manifest")
+            with self.assertRaisesRegex(RuntimeError, "manifest differs"):
+                load_localization_weights(
+                    damage,
+                    str(checkpoint),
+                    expected_manifest_sha256="different-manifest",
+                )
 
     def test_damaged_class_macro_f1_keeps_no_damage_errors(self) -> None:
         matrix = np.array(
