@@ -244,6 +244,89 @@ last.pt / best.pt / predictions / metadata / BACKUP.txt
 - 本地电脑只负责监控时，SSH 断开不等于训练停止；
 - 平台容器被回收时所有容器内进程都会停止，因此 checkpoint 必须写到持久目录并增量备份。
 
+### 4.6 平台到期前的迁移流程
+
+平台显示的剩余时长是硬截止时间，不能用“当前进程看起来还正常”代替。进入最后 12 小时时开始迁移准备，不能等到只剩几分钟。
+
+必须留出足够时间完成：
+
+```text
+完成当前 epoch
++ 保存 last.pt / best.pt
++ watchdog 生成逐 epoch 副本
++ 下载到本地
++ 本地 SHA256 校验
++ 创建新环境
++ 上传/挂载 checkpoint
++ 恢复依赖并验证
+```
+
+建议至少预留 **1～2 小时**；模型较大或网络普通时，预留更久。
+
+#### 到期前 12 小时
+
+- 记录控制台剩余时间；
+- 计算当前 epoch 剩余时间；
+- 确认本机剩余磁盘足够容纳完整增量备份；
+- 如果一个新的 epoch 无法在“剩余时间 - 2 小时”内完成，不再启动该 epoch；
+- 检查本地和持久存储上最近一个完整 epoch 是否可读。
+
+#### 当前 epoch 完成后立即执行
+
+1. 等待 `history.jsonl` 新增当前 epoch；
+2. 确认该 epoch 的备份目录存在；
+3. 确认目录中有 `last.pt`、`best.pt`、history、predictions、metadata 和 `BACKUP.txt`；
+4. 计算远程 SHA256；
+5. 停掉 watchdog，防止复制期间重复操作；
+6. 正常终止 trainer；
+7. 下载 checkpoint、history、日志、配置和 Stage 1；
+8. 在本地重新计算并对比 SHA256。
+
+参考检查：
+
+```bash
+history=runs/.../history.jsonl
+backup=backups/stage2/.../epoch_XXX
+
+wc -l "$history"
+find "$backup" -maxdepth 1 -type f -printf '%f %s\n' | sort
+sha256sum "$backup"/*
+sha256sum runs/.../latest/last.pt
+```
+
+只有本地校验通过后，才允许平台环境被回收。
+
+#### 创建新环境
+
+新环境不能假定和旧环境完全一致，至少检查：
+
+- SSH 地址和端口是否变化；
+- 数据目录是否仍在持久挂载中；
+- manifest 与 split-map 的 SHA256；
+- Stage 1 和 Stage 2 的 checkpoint SHA256；
+- PyTorch、torchvision、rasterio 和 CUDA 是否可用；
+- 输出目录是否指向原 run，而不是新建一个空 run；
+- 只有一个 trainer 和一个 watchdog。
+
+曾遇到新容器保留了数据目录，但缺少 `rasterio`，并使 torchvision 触发 protobuf 兼容错误。环境补齐后必须重新核对 checkpoint 和配置哈希，不能直接重启训练。
+
+#### 恢复训练
+
+- 用 `last.pt` 恢复 optimizer、EMA 和 scheduler；不要用较早的 `best.pt` 代替 `last.pt`；
+- 同一配置和同一 manifest；
+- 明确记录恢复自哪个 epoch；
+- 报告 RNG 未恢复和早停计数可能归零；
+- 在 history 和最终报告中记录环境重建与恢复点。
+
+#### 严禁
+
+- 在剩余时间不足当前 epoch 完成时间时仍强行开启新 epoch；
+- 只下载 `last.pt` 而遗漏 history、predictions、配置和日志；
+- 未做本地 SHA256 就删除容器；
+- 在新环境中用 `best.pt` 覆盖或替换最新的 `last.pt`；
+- 新环境重建后直接启动第二个训练进程；
+- 把“平台剩余时长”理解成“还能安全训练这么久”；实际还要给保存和迁移留时间。
+
 ## 5. 实验比较和指标陷阱
 
 ### 5.1 不要把 all-class Macro-F1 与 damage-only Macro-F1 混用
