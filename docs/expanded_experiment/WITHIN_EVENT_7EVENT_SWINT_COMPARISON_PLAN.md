@@ -1,5 +1,7 @@
 # 7 事件内 Swin-T 对照实验：B1、B2 简单融合与 B2-4
 
+> 开跑、恢复或评估前先阅读[7-event 实验预警手册](SEVEN_EVENT_EXPERIMENT_WARNING_MANUAL_ZH.md)。
+
 > 状态：执行中；seed2026 的 B1、B2-simple 与 B2-4 已完成 validation-only
 > 运行，sealed test 尚未读取。其余 seed 待完成。
 >

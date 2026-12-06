@@ -1,0 +1,400 @@
+# 7-event 实验预警手册
+
+> 状态：执行前必读  
+> 更新时间：2026-12-06  
+> 适用范围：`dataset/within_event_7events/` 下的 B1、B2-simple、B2-4 和 Champion-style 实验
+
+本文记录我们在 7-event 实验中实际遇到的问题。目标是让下一次训练、恢复、备份和测试可以复核，而不是依赖口头记忆。
+
+## 1. 先确认实验边界
+
+当前 7-event 协议使用：
+
+```text
+hurricane-harvey
+hurricane-matthew
+hurricane-michael
+joplin-tornado
+lower-puna-volcano
+moore-tornado
+tuscaloosa-tornado
+```
+
+固定数据规模：
+
+| Split | Buildings |
+| --- | ---: |
+| Train | 104,344 |
+| Validation | 22,388 |
+| Sealed test | 22,422 |
+
+冻结身份：
+
+```text
+manifest SHA256:
+8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c
+
+split-map SHA256:
+d586b076e99201db7998553f01314e4db05d42b5f2d8b6d1df800a7aaa38d3ce
+
+Champion config file SHA256:
+780b05b54bbef41f72d29a4b0ac722ec0e9d55765e5544d9266dbc256f6fb702
+
+Champion canonical config SHA256:
+039ef82c27ef78839d2442a95742f980de6ab3cc5982d13526d1127f8dfcd704
+
+Champion Stage 1 best.pt SHA256:
+9da72d7dae46ab34f6ccb88376f69566bdbd59a1a8490a7decaf5e101467f94f
+```
+
+不要把下面三个概念混在一起：
+
+- **7-event event-internal**：同一事件内部按 tile 划分 Train/Val/Test；
+- **cross-event**：用完全不同的事件测试；
+- **19-event final plan**：15 个事件训练/验证，另外 4 个完整事件测试。
+
+当前 final 选择 7-event，所有报告只能称为“same-event spatial generalization”，不能称为“cross-event generalization”。
+
+## 2. 开跑前硬门槛
+
+全部通过后才能启动正式训练。
+
+- [ ] 在正确分支和 commit 上运行，记录 `git rev-parse HEAD` 与 `git status --short`；
+- [ ] 确认只使用 `within_event_7events/manifest_classification.csv`；
+- [ ] 重新计算 manifest、split-map、config 和 Stage 1 checkpoint 的 SHA256；
+- [ ] 确认配置中的预期 Train/Val/Test 行数和类别数与 manifest 一致；
+- [ ] 确认 Train/Val/Test 的 `(event, tile_id)` 两两无交集；
+- [ ] 确认 output directory 是新的，避免自动续写到旧 attempt；
+- [ ] 确认只有一个同实验训练进程；
+- [ ] 确认 GPU 可用，且没有其他实验占用同一张卡；
+- [ ] 确认日志、PID 文件和逐 epoch 备份路径可写；
+- [ ] 对 smoke 数据跑过一次完整入口，确认数据能读取、模型能前向和反向。
+
+### 禁止操作
+
+- 不改 `expected_*` 计数来让数据检查通过；
+- 不删除失败 attempt 或不报告失败；
+- 不从 Validation/Test 中挖 hard-negative；
+- 不看到 Test 后再改阈值、配置或挑 checkpoint；
+- 不把不同 seed 的最佳结果拼成一次“seed”；
+- 不把不同数据划分的 B1/B2 直接比较；
+- 不把 Stage 1 Dice 与 B1/B2 Macro-F1 放在同一列比较。
+
+## 3. 已经发生过的严重问题
+
+### 3.1 Stage 2 全部预测为 `no_damage`
+
+现象：
+
+- Accuracy 停在约 57.51%；
+- 损伤三类 F1 全为 0；
+- confusion matrix 只有第一列有值；
+- attempt01 连续 8 轮均未恢复，attempt02 第 1 轮仍相同。
+
+原因：
+
+- 缺少 pre/post 的 `phase_translation` 配准；
+- EMA 只在每个 epoch 更新一次，验证实际长期使用初始化随机头。
+
+正确处置：
+
+- 发现一个 epoch 已明显坍缩时立即停止，不要以“再跑几轮看看”消耗算力；
+- 保存日志、history、预测分布和 checkpoint 后新建 attempt；
+- 修复后用完整 smoke 检查真实类别预测和混淆矩阵；
+- attempt01/attempt02 只能作为诊断记录，不能作为最终结果。
+
+最低健康标准：minor、major、destroyed 都必须有非零预测；不能只检查总 loss。
+
+### 3.2 混淆“文件 SHA256”和“canonical config hash”
+
+配置文件自身的 SHA256 与训练器写入 checkpoint 的 `stable_hash(config)` 不是同一算法结果。
+
+Champion 的对应值：
+
+```text
+file SHA256:      780b05b5...f6fb702
+checkpoint config:039ef82c...fcd704
+```
+
+续训时必须比较 checkpoint 内的 `config_sha256` 与当前配置重新计算的 canonical hash。只比较文件名或文件 SHA 会产生误判。
+
+### 3.3 checkpoint 恢复后仍可能启动错误实验
+
+最终 evaluator 至少要校验：
+
+- checkpoint 是哪个 experiment；
+- seed；
+- intervention：`real`、`zero_pre` 或 `shuffled_pre`；
+- canonical config hash；
+- Stage 1 checkpoint SHA；
+- manifest SHA；
+- checkpoint epoch 和 best epoch。
+
+只要其中一项不一致就停止。不能因为模型 state dict 能成功 `load_state_dict` 就认为 checkpoint 正确。
+
+### 3.4 环境重建后缺少依赖
+
+新容器可能保留数据目录，但不保留系统 Python 包。
+
+曾经遇到：
+
+- 缺少 `rasterio`；
+- `torchvision` 因 protobuf 兼容问题无法导入。
+
+启动前必须验证：
+
+```bash
+python - <<'PY'
+import torch
+import torchvision
+import rasterio
+print(torch.__version__)
+print(torchvision.__version__)
+print(rasterio.__version__)
+print(torch.cuda.is_available())
+PY
+```
+
+如果 torchvision 报 protobuf descriptor 错误，先使用：
+
+```bash
+export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
+```
+
+不要直接升级 PyTorch，否则可能破坏原环境的数值行为。
+
+### 3.5 容器重建后 SSH 端口失效
+
+平台首页可以打开、网关可以 ping 通，但 SSH 端口返回 `Connection refused`，说明平台在线但当前容器或端口映射没有运行。
+
+不要反复重试旧端口。先检查：
+
+- 开发环境是否处于“运行中”；
+- SSH 端口是否变化；
+- 密码是否因重建而更新；
+- VPN 是否干扰；
+- 训练进程是否已经随容器停止。
+
+## 4. 中断、恢复和备份
+
+### 4.1 RNG 状态没有保存，系统无法做到 bitwise 相同
+
+当前 checkpoint 保存了：
+
+- model；
+- EMA；
+- optimizer；
+- scheduler；
+- scaler；
+- history；
+- best epoch / best score。
+
+但没有保存：
+
+- Python RNG；
+- NumPy RNG；
+- CPU Torch RNG；
+- CUDA RNG；
+- 类别 sampler generator；
+- DataLoader workers RNG。
+
+因此从 checkpoint 恢复后，权重和优化器正确，但后续 batch 顺序和数据增强随机流不会与“程序从未停止”完全相同。
+
+报告中必须写清楚：“从 Epoch N checkpoint 恢复，配置相同，但未恢复 RNG。”不能声称 uninterrupted bitwise equivalence。
+
+### 4.2 早停计数可能在恢复时归零
+
+我们实际从 Epoch 12 恢复后，最佳仍是 Epoch 10。恢复代码重置了 stale counter，因此又跑了 Epoch 13～17。
+
+这会改变完成轮数和触发早停的位置。恢复实验时必须：
+
+- 从 history 重新计算连续未提升轮数；
+- 或在恢复代码中保存并恢复 stale counter；
+- 不把“完成更多轮”误认为更充分训练。
+
+### 4.3 watchdog 不是实时备份
+
+watchdog 每 60 秒检查一次 history。训练完成新 epoch 后立即停止 watchdog，可能还没复制该 epoch。
+
+停止前必须检查：
+
+```text
+history.jsonl 行数
+最新 epoch 备份目录
+last.pt / best.pt / predictions / metadata / BACKUP.txt
+```
+
+若最新 history 行已经出现但 epoch 目录不存在，先手工复制完整 checkpoint，再停止实验。
+
+### 4.4 每个 epoch 最少保存四份副本
+
+推荐同时保留：
+
+- 运行目录的 `last.pt` 和 `best.pt`；
+- 平台持久目录的逐 epoch 副本；
+- 本机或另一存储的增量副本；
+- 远程 SHA256 清单。
+
+下载完成后必须在本地重新计算 SHA256，不能只比较文件大小。
+
+### 4.5 平台时限和机器睡眠
+
+- 训练必须由 `nohup`、tmux 或平台后台任务托管，不能依赖打开的终端；
+- 电脑睡眠或关闭不应影响远程进程，但必须验证进程仍在；
+- 本地电脑只负责监控时，SSH 断开不等于训练停止；
+- 平台容器被回收时所有容器内进程都会停止，因此 checkpoint 必须写到持久目录并增量备份。
+
+## 5. 实验比较和指标陷阱
+
+### 5.1 不要把 all-class Macro-F1 与 damage-only Macro-F1 混用
+
+四类 Macro-F1 包含 `no_damage`；损伤类 Macro-F1 只平均 minor、major、destroyed。
+
+Champion 的主指标是 **damage-only Macro-F1**。旧 B1/B2 报告常用四类 Macro-F1。比较时必须同时给出：
+
+- Four-class Macro-F1；
+- Damage-only Macro-F1；
+- 每类 Precision / Recall / F1 和 support。
+
+### 5.2 单 seed 不能写成稳定结论
+
+同数据的三 seed 要报告：
+
+- 每个 seed 的结果；
+- 均值；
+- 样本标准差；
+- 同 seed B2−B1 配对差；
+- 所有失败和中断运行。
+
+不能只挑最好 seed。seed42 与 seed2026 分别来自不同运行的结果，不是配对消融。
+
+### 5.3 同数据不等于同条件
+
+即使 manifest 相同，下面因素仍会造成混杂：
+
+- seed；
+- crop size；
+- context；
+- B1/B2 架构；
+- Stage 1 warm-start；
+- 训练预算；
+- 环境或 GPU；
+- early stopping；
+- 指标定义。
+
+报告必须列出非共享条件，不能把差异全部归因于一个模块。
+
+### 5.4 四类 Accuracy 会掩盖少数类错误
+
+7-event Test 中 `no_damage` 占多数。Accuracy 不能单独作为结论，必须检查混淆矩阵和损伤类逐类 F1。
+
+### 5.5 建筑 crop 方法的适用范围
+
+Champion 模型虽然根据预测 mask 做 pooling，但 crop 的窗口仍由 manifest 中的 post building bbox 决定。若任务假设建筑位置已提供，这是 building-crop classification；若声称完全无 bbox 的端到端检测，则口径不成立。
+
+报告中要明确说明输入是否使用建筑框、多边形或预测 mask，不能把两种任务混在一起。
+
+## 6. 运行时健康检查
+
+建议每 30～60 分钟检查一次：
+
+```bash
+ps -p "$(cat champion_stage2_attempt03.pid)" \
+  -o pid,etime,stat,pcpu,pmem,cmd
+
+nvidia-smi
+
+tail -n 20 logs/champion_stage2_attempt03_resume_epoch13.log
+
+wc -l runs/.../history.jsonl
+
+find backups/stage2/damage_seed42/real_attempt03_aligned_ema \
+  -maxdepth 1 -type d -name 'epoch_*' | sort | tail
+```
+
+至少检查以下字段：
+
+- 当前 epoch 和 batch / total batches；
+- 每小时是否持续前进；
+- GPU utilization 和显存；
+- RAM 是否持续增长；
+- 训练进程数是否只有一个；
+- `last.pt` 时间是否更新；
+- prediction 分布是否仍覆盖三类损伤。
+
+如果 batch 长时间不变化，同时 GPU 为 0%、进程仍在，先查 I/O、DataLoader worker 和网络文件系统，不要直接杀进程。
+
+## 7. 唯一的正式测试规则
+
+测试前必须冻结：
+
+1. manifest、split-map、data lock；
+2. config、源码 commit；
+3. Stage 1 checkpoint SHA；
+4. Stage 2 `best.pt` SHA；
+5. seed 和 intervention；
+6. evaluator 源码；
+7. 输出目录和报告字段。
+
+之后才允许加 `--allow-test`。Test evaluator 还应有：
+
+- config hash 强校验；
+- seed 强校验；
+- intervention 强校验；
+- checkpoint epoch / best epoch 校验；
+- 输出目录不得非空；
+- 一次性测试锁或登记记录。
+
+测试后不能因为分数不理想而改阈值、换 seed、换 epoch 或重训。若必须改方案，应把原 Test 结果保留为历史并重新冻结协议，不能继续宣称同一个 Test 是 sealed。
+
+## 8. 事故响应简表
+
+| 现象 | 处置 |
+| --- | --- |
+| 损伤 F1 突然为 0 | 立即停止，检查 prediction 是否全为 `no_damage`，不要继续耗 GPU |
+| checkpoint config hash 不一致 | 拒绝 restore，找回正确旧配置 |
+| manifest hash 不一致 | 停止，恢复冻结数据，不修改 expected 值 |
+| 发现 Test 被读取 | 停止实验，记录污染范围，重新定义最终测试协议 |
+| 发现多个训练进程 | 保留正确 PID，停止其余进程，检查 output 是否被并发写入 |
+| GPU OOM | 保存日志，从最近 `last.pt` 恢复；先减少 workers/open-files，不随意改模型核心 |
+| 磁盘快满 | 暂停写新 checkpoint，先转移并校验已有 epoch 副本 |
+| SSH 断开 | 确认远程 PID 和 watchdog 是否仍运行；不要重复启动 |
+| 平台端口失效 | 检查环境状态和端口，不要只重试密码 |
+| Test 结果重复运行 | 记录所有运行和哈希；最终报告只能引用预先冻结的一次 |
+
+## 9. 开跑前最终确认模板
+
+复制到实验记录中并填写：
+
+```text
+负责人：
+日期：
+branch：
+commit：
+config：
+config file SHA256：
+config canonical SHA256：
+manifest SHA256：
+split-map SHA256：
+Stage 1 SHA256：
+output directory：
+seed：
+intervention：
+max epochs / patience：
+主指标：
+预计每轮时间：
+checkpoint 备份目录：
+watchdog PID：
+Test evaluator commit：
+Test 是否仍未评估：
+```
+
+任何一项为空，不启动正式训练。
+
+## 10. 关联文档
+
+- [7-event 实验协议](WITHIN_EVENT_7EVENT_SWINT_COMPARISON_PLAN.md)
+- [Champion-style 方案](CHAMPION_STYLE_SIAMESE_MASKPOOL_PLAN.md)
+- [实验管理规则](../experiment_management.md)
+- [故障排查](TROUBLESHOOTING.md)
+- [Champion seed42 结果汇总](../../reports/within_event_champion_seed42/README.md)
