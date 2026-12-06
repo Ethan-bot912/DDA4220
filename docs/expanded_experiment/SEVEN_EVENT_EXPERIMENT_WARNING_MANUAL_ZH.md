@@ -410,31 +410,51 @@ dataset/within_event_7events_external_test/
 
 所有新增外部事件在这个 manifest 中的 `split` 必须统一写为 `test`。训练仍然使用原来的 7-event manifest。
 
-### 10.2 优先使用此前已预留的三个事件
+### 10.2 最终选择：External-Test-4
 
-此前 7-event 数据准备已经正式排除了以下完整事件：
+最终选择以下四个完整事件：
 
 ```text
 nepal-flooding
-hurricane-florence
 santa-rosa-wildfire
+guatemala-volcano
+sunda-tsunami
 ```
 
-它们没有参与当前 7-event model 的训练、验证、超参数选择或 checkpoint 选择，因此是最稳妥、最容易解释的外部事件测试集。
+它们没有参与当前 7-event model 的训练、验证、超参数选择或 checkpoint 选择。
 
 推荐把它们作为 **primary external test**：
 
 ```text
-External-Test-3 = nepal-flooding + hurricane-florence + santa-rosa-wildfire
+External-Test-4 =
+  nepal-flooding
+  + santa-rosa-wildfire
+  + guatemala-volcano
+  + sunda-tsunami
 ```
 
 优点：
 
-- 事件身份在结果出来前已经确定；
-- 已有数据准备文档把它们定义为保留测试事件；
-- 同时覆盖洪水、飓风和野火；
+- 四种不同灾害类型：洪水、野火、火山和海啸；
+- 不像 `hurricane-florence + nepal-flooding` 那样都属于洪水类型；
+- 四个事件合计 78,621 栋建筑，规模可控；
+- 合并后的四类 support 足够；小样本或缺失类别在逐事件表中单独标注；
 - 不像一次性加入 12 个事件那样显著拉长数据准备和审计时间；
 - 可以与原来的 7-event internal test 分开报告。
+
+冻结候选计数：
+
+| Event | Hazard | Tiles | Buildings | no_damage | minor | major | destroyed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| nepal-flooding | flood | 619 | 41,582 | 31,225 | 5,134 | 4,721 | 502 |
+| santa-rosa-wildfire | fire | 377 | 21,869 | 15,843 | 121 | 95 | 5,810 |
+| guatemala-volcano | volcano | 28 | 813 | 731 | 26 | 23 | 33 |
+| sunda-tsunami | tsunami | 148 | 14,357 | 14,078 | 0 | 100 | 179 |
+| **合计** |  | **1,172** | **78,621** | **61,877** | **5,281** | **4,939** | **6,524** |
+
+`guatemala-volcano` 规模较小，`sunda-tsunami` 没有 minor 样本；因此必须报告逐事件 support 和 F1，不能把它们的事件内结果单独当成稳定总体结论。
+
+此前也已预留 `hurricane-florence` 作为未见测试事件。它与 Nepal 同属洪水且类别分布明显不同，可作为第五个扩展事件；但 primary table 固定为上述四类灾害，以免重复灾害类型。
 
 ### 10.3 是否加入其余 12 个事件
 
@@ -465,7 +485,7 @@ woolsey-fire
 
 建议：
 
-1. **主表使用 External-Test-3**；
+1. **主表使用 External-Test-4**；
 2. 如果数据和算力足够，再把全部 12 个事件作为一个预先冻结的 secondary sensitivity set；
 3. 先确定并提交事件列表，再运行 evaluator；
 4. 不能根据 test 结果删除表现差的事件。
@@ -476,7 +496,7 @@ woolsey-fire
 
 ```json
 {
-  "evaluation_id": "within_event_7events_external_test_3events_v1",
+  "evaluation_id": "within_event_7events_external_test_4events_v1",
   "status": "frozen_before_test",
   "seed": "<same as checkpoint seed>",
   "model_config": "configs/within_event_7events_b2_champion_maskpool_seed42.json",
@@ -486,10 +506,17 @@ woolsey-fire
   "test_manifest_sha256": "<fill-and-freeze>",
   "test_events": [
     "nepal-flooding",
-    "hurricane-florence",
-    "santa-rosa-wildfire"
+    "santa-rosa-wildfire",
+    "guatemala-volcano",
+    "sunda-tsunami"
   ],
-  "expected_test_rows": "<fill-after-audit>",
+  "expected_test_rows": 78621,
+  "expected_test_counts": {
+    "no_damage": 61877,
+    "minor": 5281,
+    "major": 4939,
+    "destroyed": 6524
+  },
   "test_evaluated": false
 }
 ```
@@ -528,7 +555,7 @@ B1 控制把 `intervention` 改为 `zero_pre`，并使用同一 seed 的 Champio
 | 测试范围 | 用途 |
 | --- | --- |
 | 7-event internal sealed test | 同一事件内、未见 tile 的空间泛化 |
-| External-Test-3 | 完全未见灾害事件的跨事件泛化 |
+| External-Test-4 | 完全未见灾害事件的跨事件泛化 |
 
 每张表都要报告：
 
