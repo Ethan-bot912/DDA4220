@@ -57,7 +57,6 @@ champion_seed42_shared_stage1/
     split_report.json
     data_lock.json
   configs/
-    within_event_7events_b2_champion_maskpool_seed42.json
     within_event_7events_b2_champion_maskpool_seed2026.json
     within_event_7events_b2_champion_maskpool_seed3407.json
     within_event_7events_b1_seed42.json
@@ -66,6 +65,8 @@ champion_seed42_shared_stage1/
   SHA256SUMS.txt
   README_ZH.md
 ```
+
+seed42 的 Champion B2 已经完成，不放入本共享包；它的历史配置可从仓库获取。包里提供待运行的 B2 seed2026/3407 和原始 B1 post-only 三个 seed 配置。
 
 ## 使用
 
