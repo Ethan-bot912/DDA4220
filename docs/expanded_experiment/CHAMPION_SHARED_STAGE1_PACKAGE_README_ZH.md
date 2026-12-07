@@ -2,7 +2,7 @@
 
 ## 用途
 
-本包供同一份七事件数据上的 Champion B1/B2 多 seed 实验复用同一个 Stage 1 定位权重，避免重复训练定位阶段。
+本包供同一份七事件数据上的 Champion B2 多 seed 实验复用同一个 Stage 1 定位权重，避免重复训练定位阶段。B1 使用原始的 post-only Swin-T，不使用该权重。
 
 共享权重：
 
@@ -28,7 +28,7 @@ data-lock SHA256:
 
 ## 约定
 
-Stage 1 固定使用 seed42。Stage 2 仍然分别使用 seed 42、2026、3407：
+Champion B2 的 Stage 1 固定使用 seed42。Stage 2 仍然分别使用 seed 42、2026、3407：
 
 ```text
 shared Stage 1 seed = 42
@@ -60,9 +60,9 @@ champion_seed42_shared_stage1/
     within_event_7events_b2_champion_maskpool_seed42.json
     within_event_7events_b2_champion_maskpool_seed2026.json
     within_event_7events_b2_champion_maskpool_seed3407.json
-    within_event_7events_b1_champion_zero_pre_seed42.json
-    within_event_7events_b1_champion_zero_pre_seed2026.json
-    within_event_7events_b1_champion_zero_pre_seed3407.json
+    within_event_7events_b1_seed42.json
+    within_event_7events_b1_seed2026.json
+    within_event_7events_b1_seed3407.json
   SHA256SUMS.txt
   README_ZH.md
 ```
@@ -91,20 +91,19 @@ python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage \
   --max-tasks-per-child 2000
 ```
 
-B1 使用 `zero_pre`：
+B1 使用原始 post-only 训练入口，不加载共享 Stage 1：
 
 ```bash
-python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage \
-  --config configs/within_event_7events_b1_champion_zero_pre_seed2026.json \
-  --stage1-checkpoint localization/best.pt \
-  --intervention zero_pre \
+python -u -m stage_b_damage.swin_t_expanded.train_b1 \
+  --config configs/within_event_7events_b1_seed2026.json \
   --device cuda \
-  --num-workers 2 \
-  --max-open-files 4 \
-  --max-tasks-per-child 2000
+  --num-workers 4 \
+  --max-open-files 64
 ```
 
-只运行 Stage 2 damage；不要运行 `run_champion.py --stage all`，否则会尝试为 seed2026 或 seed3407 另行训练 Stage 1。
+Champion B2 只运行 Stage 2 damage；不要运行 `run_champion.py --stage all`，否则会尝试为 seed2026 或 seed3407 另行训练 Stage 1。
+
+B1 是原始 224-crop post-only Swin-T，与 Champion B2 的 448-crop Stage 1 + mask pooling 管线不同。最终报告必须写明这是 pipeline/architecture comparison，不能把差异归因于单一 pre-image 因子。
 
 训练代码会检查 Stage 1 checkpoint 内的 manifest SHA 是否与当前配置一致。不一致时不得绕过。
 

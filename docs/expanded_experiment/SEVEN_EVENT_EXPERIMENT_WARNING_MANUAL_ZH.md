@@ -124,7 +124,7 @@ checkpoint config:039ef82c...fcd704
 
 - checkpoint 是哪个 experiment；
 - seed；
-- intervention：`real`、`zero_pre` 或 `shuffled_pre`；
+- B2 intervention：`real`；
 - canonical config hash；
 - Stage 1 checkpoint SHA；
 - manifest SHA；
@@ -604,7 +604,7 @@ woolsey-fire
 }
 ```
 
-B1 控制把 `intervention` 改为 `zero_pre`，并使用同一 seed 的 Champion B1 checkpoint。B2 和 B1 必须分别生成 overlay，不能共用一个输出目录。
+B2 使用 `intervention=real`。B1 使用原始的 post-only Swin-T checkpoint，不设置 Champion intervention，也不能与 B2 共用一个输出目录。
 
 ### 10.5 Evaluator 必须增加的约束
 
@@ -622,7 +622,7 @@ B1 控制把 `intervention` 改为 `zero_pre`，并使用同一 seed 的 Champio
 
 - checkpoint 内 canonical config hash 等于预期训练配置；
 - checkpoint seed 等于配置 seed；
-- checkpoint 对应 B2 real 或 B1 zero_pre；
+- checkpoint 对应 B2 `real`，或原始 B1 post-only；
 - external manifest SHA 与冻结值一致；
 - external manifest 的所有事件均不在原 Train/Val 中；
 - 输出目录为空；
@@ -643,7 +643,7 @@ B1 控制把 `intervention` 改为 `zero_pre`，并使用同一 seed 的 Champio
 每张表都要报告：
 
 - 每个 seed；
-- B2 real 与 B1 zero_pre 的配对差值；
+- 同 seed 的 B2 real 与 B1 post-only 差异；
 - Accuracy、four-class Macro-F1、damage-only Macro-F1；
 - Balanced Accuracy、binary damage F1；
 - 每类 Precision / Recall / F1 / support；
@@ -679,9 +679,9 @@ configs/within_event_7events_b2_champion_maskpool_seed42.json
 configs/within_event_7events_b2_champion_maskpool_seed2026.json
 configs/within_event_7events_b2_champion_maskpool_seed3407.json
 
-configs/within_event_7events_b1_champion_zero_pre_seed42.json
-configs/within_event_7events_b1_champion_zero_pre_seed2026.json
-configs/within_event_7events_b1_champion_zero_pre_seed3407.json
+configs/within_event_7events_b1_seed42.json
+configs/within_event_7events_b1_seed2026.json
+configs/within_event_7events_b1_seed3407.json
 ```
 
 所有配置都绑定同一份七事件 manifest，并保留各自的 Stage 2 seed 和独立输出目录。
@@ -705,20 +705,17 @@ seed2026 和 seed3407 只替换 `--config`，`--stage1-checkpoint` 指向同一�
 
 ### 11.2 启动 B1
 
-B1 使用 Champion 架构，但训练、验证和测试都采用 `zero_pre`：
+B1 使用原始的 post-only Swin-T，不加载共享 Stage 1，也不使用 `zero_pre`：
 
 ```bash
-python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage \
-  --config configs/within_event_7events_b1_champion_zero_pre_seed2026.json \
-  --stage1-checkpoint /shared/champion_seed42/localization/best.pt \
-  --intervention zero_pre \
+python -u -m stage_b_damage.swin_t_expanded.train_b1 \
+  --config configs/within_event_7events_b1_seed2026.json \
   --device cuda \
-  --num-workers 2 \
-  --max-open-files 4 \
-  --max-tasks-per-child 2000
+  --num-workers 4 \
+  --max-open-files 64
 ```
 
-不要用 `run_champion.py --stage all` 跑 seed2026 或 seed3407，因为它会尝试按新 seed 寻找或训练自己的 Stage 1。这里只运行 damage 阶段。
+seed42 和 seed3407 只替换 `--config`。B1 的模型、crop、验证和选点为原始 224-crop post-only 协议。
 
 ### 11.3 复用前的强制校验
 
@@ -729,7 +726,7 @@ python -u -m stage_b_damage.swin_t_b2_champion_maskpool.train_damage \
 - 当前训练配置的 `manifest_sha256`；
 - checkpoint 内记录的 Stage 1 最佳 epoch。
 
-训练代码已增加 manifest 一致性检查：共享权重可以和不同 Stage 2 seed 配置搭配，但不能和不同数据版本的 manifest 搭配。验证时使用与训练相同的 intervention，避免 B1 用真实灾前图选择 checkpoint。
+训练代码已增加 manifest 一致性检查：共享权重可以和不同 Champion B2 seed 配置搭配，但不能和不同数据版本的 manifest 搭配。B1 不使用该共享权重。
 
 ### 11.4 最少共享包
 
@@ -743,9 +740,9 @@ split_map.csv
 configs/within_event_7events_b2_champion_maskpool_seed42.json
 configs/within_event_7events_b2_champion_maskpool_seed2026.json
 configs/within_event_7events_b2_champion_maskpool_seed3407.json
-configs/within_event_7events_b1_champion_zero_pre_seed42.json
-configs/within_event_7events_b1_champion_zero_pre_seed2026.json
-configs/within_event_7events_b1_champion_zero_pre_seed3407.json
+configs/within_event_7events_b1_seed42.json
+configs/within_event_7events_b1_seed2026.json
+configs/within_event_7events_b1_seed3407.json
 
 SHA256SUMS.txt
 README_ZH.md

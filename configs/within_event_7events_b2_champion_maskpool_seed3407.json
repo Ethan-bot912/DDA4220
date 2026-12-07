@@ -227,12 +227,10 @@
     "eval_test": false
   },
   "controls": {
-    "b1": "configs/within_event_7events_b1_champion_zero_pre_seed3407.json",
+    "b1": "configs/within_event_7events_b1_seed3407.json",
     "architecture_control": "same champion mask-pooling model with post-only input",
     "intervention_controls": [
-      "real_pre",
-      "zero_pre",
-      "within_event_shuffled_pre"
+      "real_pre"
     ]
   },
   "publication_boundary": {
