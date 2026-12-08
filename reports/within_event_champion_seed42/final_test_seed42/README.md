@@ -76,7 +76,7 @@ Damage-only Macro-F1 相对 B1 的点估计超过 2 个百分点，并且 95% �
 - 这是单 seed 的 result；没有三 seed 均值和样本标准差。
 - B1 与 B2 是完整 pipeline 对照：B1 是 224-crop post-only，B2 是 448-crop Champion pre/post，不能把差异全部归因于 pre 图像一个因素。
 - 本测试是 seven-event internal spatial generalization，不是 cross-event generalization。
-- External-Test-4 尚未生成 manifest 和影像，没有执行。
+- External-Test-4 后来在独立的四事件冻结清单上执行一次，结果见 [External-Test-4 报告](../final_external_test4_seed42/README.md)；本页数字仍是原七事件 internal test，两者不能合并。
 - Test 只执行了这一次；后续不得依据该成绩修改模型或重新挑选 checkpoint。
 
 ## 文件

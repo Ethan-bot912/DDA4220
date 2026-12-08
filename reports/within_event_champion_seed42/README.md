@@ -9,7 +9,7 @@
 - Train / validation / sealed test：104,344 / 22,388 / 22,422 栋建筑；
 - Manifest SHA256：`8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c`；
 - Split-map SHA256：`d586b076e99201db7998553f01314e4db05d42b5f2d8b6d1df800a7aaa38d3ce`；
-- 7-event internal sealed test 已在 checkpoint 冻结后评估一次；External-Test-4 尚未执行。
+- 7-event internal sealed test 与 External-Test-4 均已在 checkpoint 冻结后各评估一次。
 
 ## 结果概览
 
@@ -66,6 +66,10 @@ attempt01 和 attempt02 均出现全部预测为 `no_damage` 的坍缩，不能�
 
 B2−B1 的 damage-only Macro-F1 为 **+2.2154 pp**，按 tile 配对的 95% bootstrap 区间为 **[+0.7460, +4.4057] pp**。详见 [final test report](final_test_seed42/README.md)。
 
+## External-Test-4
+
+四个未参与训练的事件共 78,621 栋建筑。B2−B1 的 damage-only Macro-F1 为 **+4.1881 pp**，配对 bootstrap 95% 区间为 **[+2.9696, +5.3152] pp**；但 B1/B2 的 pooled accuracy 分别为 0.428054 和 0.536930，均低于 0.787029 的多数类基线。因此这是“相对提升存在、外部泛化仍失败”的结果，不能写成外部测试成功。详见 [External-Test-4 report](final_external_test4_seed42/README.md)。
+
 ## 方法与证据
 
 - [Stage 1 实验报告](stage1_seed42/README.md)
@@ -73,6 +77,7 @@ B2−B1 的 damage-only Macro-F1 为 **+2.2154 pp**，按 tile 配对的 95% boo
 - [Stage 2 机器可读汇总](stage2_seed42/summary.json)
 - [Stage 2 全部 17 轮历史](stage2_seed42/history.jsonl)
 - [7-event sealed-test 报告](final_test_seed42/README.md)
+- [External-Test-4 报告](final_external_test4_seed42/README.md)
 - [Stage 2 源码与数据哈希](stage2_seed42/SOURCE_SHA256SUMS.txt)
 - [Stage 2 checkpoint 哈希](stage2_seed42/checkpoint_hashes.txt)
 - [仓库历史实验索引](../README.md)

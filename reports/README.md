@@ -17,7 +17,7 @@
 | WE-000 | 事件内原始基线完成，test未评估；历史补录 | Matthew/Moore固定tile划分；B1/B2 seed42 attempt01 | [实验卡与划分对照](within_event_mm/original_baseline/README.md)；与EX-001为不同数据条件的诊断比较 |
 | WE-SWIN-7 seed2026 | 7事件event-internal B1、B2-simple与B2-4 seed2026完成，test未评估 | 7事件tile内划分；104,344 train / 22,388 val | [B1](within_event_swin_t_7events/b1_seed2026/README.md)、[B2-simple](within_event_swin_t_7events/b2_simple_seed2026/README.md)、[B2-4](within_event_swin_t_7events/b2_4_seed2026/README.md)；单seed |
 | WE-CHAMPION seed42 Stage 1 | Champion-style建筑定位完成，20/20轮；test未评估 | 7事件冻结tile内划分；104,344 train / 22,388 val；Swin-T U-Net | [Stage 1结果与证据](within_event_champion_seed42/stage1_seed42/README.md)；最佳Val Dice 0.933284，单seed |
-| WE-CHAMPION seed42 Stage 2 | Champion-style时相损伤分类完成，Epoch 17早停；7-event test已评估一次 | 与Stage 1相同的数据划分；seed42；shared-weight Siamese Swin-T U-Net | [完整汇总与最终测试](within_event_champion_seed42/README.md)；最佳Epoch 10，validation damage-only Macro-F1 0.705251；test 0.719591 |
+| WE-CHAMPION seed42 Stage 2 | Champion-style时相损伤分类完成，Epoch 17早停；7-event internal test与External-Test-4均已评估一次 | 与Stage 1相同的数据划分；seed42；shared-weight Siamese Swin-T U-Net | [完整汇总、内部测试与外部四事件测试](within_event_champion_seed42/README.md)；最佳Epoch 10，validation damage-only Macro-F1 0.705251；internal test 0.719591；external test 0.272172 |
 
 ## 准备与历史材料
 

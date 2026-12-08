@@ -13,6 +13,8 @@
 | 事件内验证较跨事件设置明显提高，Matthew改善最突出 | [WE-000](../reports/within_event_mm/original_baseline/README.md) / [分析](../reports/within_event_mm/original_baseline/analysis_report.md) | 单seed且训练池/验证样本变化，支持分布差异解释，不证明净因果效应或未知事件泛化提升；test未评估 |
 | 后续匹配基线与候选因素 | 不在本次发布范围 | 不将本地其他实验状态混为WE-000成果 |
 | 多 seed 稳定性、最终 test、Stage A | 尚未发布对应成果 | 不能写成已完成结论 |
+| B2 在七事件内部 sealed test 的损伤严重度 F1 高于 B1 | [Champion seed42 final test](../reports/within_event_champion_seed42/final_test_seed42/README.md) | 单 seed42；同一事件集合内的冻结 tile 内测试；B1/B2 为完整 pipeline 对照，不能归因于单一 pre 图像因素 |
+| External-Test-4 上 B2 的损伤严重度 F1 提高，但两模型均弱于多数类 accuracy 基线 | [External-Test-4](../reports/within_event_champion_seed42/final_external_test4_seed42/README.md) | 四个未参与训练的 event；单 seed42；B2−B1 damage-only Macro-F1 +4.1881pp，但 pooled accuracy 仍低于 78.70%；不能表述为外部泛化成功 |
 
 ## 图表登记规则
 

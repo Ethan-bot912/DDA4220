@@ -1,0 +1,60 @@
+{
+  "experiment_id": "within_event_champion_seed42_final_external_test4",
+  "seed": 42,
+  "code_commit": "8530a78",
+  "training_manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+  "external_test_manifest_sha256": "81b52569e27224585eae0475e0180ed9fb47e0abf75a7563c2d27cc91806f81f",
+  "rows": 78621,
+  "models": {
+    "b1": {
+      "checkpoint_epoch": 3,
+      "checkpoint_sha256": "032c3a2ca4a29169496f7c3c77a95ae278d5c35258cf431a7dc7fc79d753f4ca",
+      "overall": {
+        "accuracy": 0.4280535734727363,
+        "macro_f1": 0.310673915615718,
+        "damage_macro_f1": 0.23029047873268796,
+        "balanced_accuracy": 0.4798239033318972,
+        "binary_damage_f1": 0.4172043010752688,
+        "macro_ap": 0.3970196496577899
+      },
+      "per_class_f1": {
+        "no_damage": 0.5518242262648081,
+        "minor": 0.20355771174449164,
+        "major": 0.04900509784574905,
+        "destroyed": 0.43830862660782316
+      },
+      "per_event": {
+        "guatemala-volcano": {"n": 813, "accuracy": 0.8228782287822878, "damage_macro_f1": 0.24338571333161596, "balanced_accuracy": 0.48100220275768957, "binary_damage_f1": 0.48717948717948717, "macro_ap": 0.4439429114646043},
+        "nepal-flooding": {"n": 41582, "accuracy": 0.22411139435332597, "damage_macro_f1": 0.12154875676304372, "balanced_accuracy": 0.3808358606991576, "binary_damage_f1": 0.36899429273062145, "macro_ap": 0.27527542651145737},
+        "santa-rosa-wildfire": {"n": 21869, "accuracy": 0.7176368375325803, "damage_macro_f1": 0.3217117137328386, "balanced_accuracy": 0.5384114192980531, "binary_damage_f1": 0.6781852508724755, "macro_ap": 0.4968825846351874},
+        "sunda-tsunami": {"n": 14357, "accuracy": 0.5552692066587728, "damage_macro_f1": 0.02114986013025319, "balanced_accuracy": 0.411220367608718, "binary_damage_f1": 0.04832657961879033, "macro_ap": 0.26659777812394186}
+      }
+    },
+    "b2": {
+      "checkpoint_epoch": 10,
+      "checkpoint_sha256": "505c804ebaf972362892c477f8bdc43cf0fb16885804a83f1de052b7ab0e5b93",
+      "stage1_checkpoint_sha256": "9da72d7dae46ab34f6ccb88376f69566bdbd59a1a8490a7decaf5e101467f94f",
+      "mask_dice": 0.8557090905621032,
+      "overall": {
+        "accuracy": 0.5369303366784955,
+        "macro_f1": 0.37416061138212914,
+        "damage_macro_f1": 0.272171578283278,
+        "balanced_accuracy": 0.44459195068011276,
+        "binary_damage_f1": 0.40242234098827134,
+        "macro_ap": 0.42834118769612806
+      },
+      "per_class_f1": {
+        "no_damage": 0.6801277106786826,
+        "minor": 0.1109800220229668,
+        "major": 0.11679732229366686,
+        "destroyed": 0.5887373905332003
+      },
+      "per_event": {
+        "guatemala-volcano": {"n": 813, "accuracy": 0.8917589175891759, "damage_macro_f1": 0.37845433255269323, "balanced_accuracy": 0.5416181763279247, "binary_damage_f1": 0.6222222222222222, "macro_ap": 0.5549835721461267},
+        "nepal-flooding": {"n": 41582, "accuracy": 0.53804530806599, "damage_macro_f1": 0.16181072899893853, "balanced_accuracy": 0.4019437468779711, "binary_damage_f1": 0.3683770429494489, "macro_ap": 0.3228768865392405},
+        "santa-rosa-wildfire": {"n": 21869, "accuracy": 0.49988568293017516, "damage_macro_f1": 0.3060645328376082, "balanced_accuracy": 0.5201524287526051, "binary_damage_f1": 0.5463005200255451, "macro_ap": 0.4931958906327494},
+        "sunda-tsunami": {"n": 14357, "accuracy": 0.5700355227415198, "damage_macro_f1": 0.03108807432467385, "balanced_accuracy": 0.37652735239658375, "binary_damage_f1": 0.04398689751988769, "macro_ap": 0.25867911567165985}
+      }
+    }
+  }
+}

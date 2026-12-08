@@ -13,7 +13,7 @@
 | Stage 1 | Swin-T U-Net building localization，最佳 Epoch 19 |
 | 主选择指标 | Validation damage-only Macro-F1，其次 four-class Macro-F1 |
 | 最终结果 | Epoch 10；damage-only Macro-F1 **0.705251** |
-| Test 边界 | 冻结后执行一次 7-event internal sealed test；External-Test-4 未执行 |
+| Test 边界 | 冻结后执行一次 7-event internal sealed test；External-Test-4 随后在独立清单上执行一次，见最终外部测试报告 |
 
 ## 方法和输入
 
