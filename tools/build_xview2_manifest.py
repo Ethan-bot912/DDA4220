@@ -66,6 +66,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--archive-split", action="append", default=[],
                         help="Archive partitions to read; default tier3 (legacy pilot)")
     parser.add_argument(
+        "--path-root",
+        type=Path,
+        help=(
+            "Directory used to relativize image/label paths in the manifest. "
+            "Defaults to the data root's second parent for legacy layouts."
+        ),
+    )
+    parser.add_argument(
         "--drop-unknown",
         action="store_true",
         help="omit un-classified damage records from the output manifest",
@@ -170,8 +178,15 @@ def main() -> int:
     args = parse_args()
     data_root = args.data_root.resolve()
     output = args.output.resolve()
+    path_root = (
+        args.path_root.resolve()
+        if args.path_root is not None
+        else data_root.parent.parent.resolve()
+    )
     if not data_root.is_dir():
         raise FileNotFoundError(data_root)
+    if not path_root.is_dir():
+        raise FileNotFoundError(path_root)
     output.parent.mkdir(parents=True, exist_ok=True)
 
     event_split: dict[str, str] = {}
@@ -260,10 +275,10 @@ def main() -> int:
                 "building_index": str(index),
                 "damage_raw": raw_damage,
                 "damage": damage,
-                "pre_image": str(required["pre_image"].relative_to(data_root.parent.parent)),
-                "post_image": str(required["post_image"].relative_to(data_root.parent.parent)),
-                "pre_label": str(required["pre_label"].relative_to(data_root.parent.parent)),
-                "post_label": str(required["post_label"].relative_to(data_root.parent.parent)),
+                "pre_image": str(required["pre_image"].relative_to(path_root)),
+                "post_image": str(required["post_image"].relative_to(path_root)),
+                "pre_label": str(required["pre_label"].relative_to(path_root)),
+                "post_label": str(required["post_label"].relative_to(path_root)),
                 "post_bbox_xmin": "" if bbox is None else str(bbox[0]),
                 "post_bbox_ymin": "" if bbox is None else str(bbox[1]),
                 "post_bbox_xmax": "" if bbox is None else str(bbox[2]),

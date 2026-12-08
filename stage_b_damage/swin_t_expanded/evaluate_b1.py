@@ -11,6 +11,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from dataset import XBDPostDataset
+from evaluation.external_manifest import validate_external_manifest
 from metrics import LABELS, metrics_from_predictions
 from modeling import build_model
 from train_b1 import (
@@ -70,26 +71,61 @@ def main() -> int:
     parser.add_argument("--split", choices=("val", "test"), default="val")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--device", default=None)
+    parser.add_argument("--test-manifest", type=Path)
+    parser.add_argument("--expected-test-manifest-sha256")
+    parser.add_argument("--external-test-event", action="append", default=[])
     parser.add_argument("--allow-test", action="store_true")
     args = parser.parse_args()
     if args.split == "test" and not args.allow_test:
         raise RuntimeError("Test evaluation is guarded; pass --allow-test only after protocol freeze")
 
-    config, project_root, manifest = load_config(args.config)
-    if sha256_file(manifest) != config["manifest_sha256"]:
-        raise RuntimeError("Manifest SHA256 does not match config")
+    config, project_root, training_manifest = load_config(args.config)
+    training_manifest_hash = sha256_file(training_manifest)
+    if training_manifest_hash != config["manifest_sha256"]:
+        raise RuntimeError("Training manifest SHA256 does not match config")
     checkpoint_path = args.checkpoint.resolve()
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     if checkpoint.get("config_sha256") != stable_hash(config):
         raise RuntimeError("Checkpoint canonical config SHA256 does not match config")
-    if checkpoint.get("manifest_sha256") != config["manifest_sha256"]:
-        raise RuntimeError("Checkpoint manifest SHA256 does not match config")
+    if checkpoint.get("manifest_sha256") != training_manifest_hash:
+        raise RuntimeError("Checkpoint training manifest SHA256 does not match config")
+
+    external_test = args.test_manifest is not None
+    if external_test:
+        if args.split != "test":
+            raise ValueError("External testing requires --split test")
+        if not args.expected_test_manifest_sha256:
+            raise ValueError("External testing requires --expected-test-manifest-sha256")
+        if not args.external_test_event:
+            raise ValueError("External testing requires --external-test-event")
+        training_events = (
+            list(config.get("train_events", []))
+            + list(config.get("val_events", []))
+            + list(config.get("test_events", []))
+        )
+        test_manifest = args.test_manifest.resolve()
+        test_manifest_hash = validate_external_manifest(
+            test_manifest,
+            expected_sha256=args.expected_test_manifest_sha256,
+            expected_events=args.external_test_event,
+            training_events=training_events,
+        )
+        test_events = sorted(set(args.external_test_event))
+    else:
+        if args.expected_test_manifest_sha256 or args.external_test_event:
+            raise ValueError(
+                "External manifest hash/events require --test-manifest"
+            )
+        test_manifest = training_manifest
+        test_manifest_hash = training_manifest_hash
+        test_events = config["test_events"]
+
     output_dir = args.output_dir.resolve()
     if output_dir.exists() and any(output_dir.iterdir()):
         raise FileExistsError(f"Output directory is not empty: {output_dir}")
     device = choose_device(args.device or config["device"])
     dataset = XBDPostDataset(
-        manifest,
+        test_manifest,
         config["test_split"] if args.split == "test" else config["val_split"],
         project_root=project_root,
         crop_size=config["crop_size"],
@@ -113,7 +149,11 @@ def main() -> int:
             "checkpoint_sha256": sha256_file(checkpoint_path),
             "checkpoint_epoch": int(checkpoint["epoch"]),
             "checkpoint_best_epoch": int(checkpoint["best_epoch"]),
-            "manifest_sha256": config["manifest_sha256"],
+            "test_events": test_events,
+            "training_manifest_sha256": training_manifest_hash,
+            "test_manifest_sha256": test_manifest_hash,
+            "manifest_sha256": test_manifest_hash,
+            "external_test": external_test,
             "metrics": metrics,
         }, indent=2, ensure_ascii=False), encoding="utf-8"
     )

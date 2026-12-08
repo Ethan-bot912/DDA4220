@@ -10,6 +10,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
+from evaluation.external_manifest import validate_external_manifest
 from .dataset import ChampionDamageDataset
 from .modeling import ChampionDamageModel
 from .runtime import (
@@ -34,6 +35,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-workers", type=int)
     parser.add_argument("--max-open-files", type=int)
     parser.add_argument("--batch-size", type=int)
+    parser.add_argument("--test-manifest", type=Path)
+    parser.add_argument("--expected-test-manifest-sha256")
+    parser.add_argument("--external-test-event", action="append", default=[])
     parser.add_argument("--allow-test", action="store_true")
     return parser.parse_args()
 
@@ -48,22 +52,50 @@ def main() -> int:
     if not args.allow_test:
         raise SystemExit("Refusing sealed-test evaluation without --allow-test")
 
-    config, root, manifest = load_config(args.config)
+    config, root, training_manifest = load_config(args.config)
     config_hash = stable_hash(config)
-    manifest_hash = sha256_file(manifest)
-    if manifest_hash != config["manifest_sha256"]:
-        raise RuntimeError("Manifest SHA256 differs from frozen config")
+    training_manifest_hash = sha256_file(training_manifest)
+    if training_manifest_hash != config["manifest_sha256"]:
+        raise RuntimeError("Training manifest SHA256 differs from frozen config")
 
     checkpoint_path = args.checkpoint.resolve()
     stage1_path = args.stage1_checkpoint.resolve()
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     if checkpoint.get("config_sha256") != config_hash:
         raise RuntimeError("Checkpoint canonical config SHA256 differs from config")
-    if checkpoint.get("manifest_sha256") != manifest_hash:
-        raise RuntimeError("Checkpoint manifest SHA256 differs from config")
+    if checkpoint.get("manifest_sha256") != training_manifest_hash:
+        raise RuntimeError("Checkpoint training manifest SHA256 differs from config")
     stage1_hash = sha256_file(stage1_path)
     if checkpoint.get("stage1_checkpoint_sha256") != stage1_hash:
         raise RuntimeError("Stage 1 checkpoint SHA256 differs from checkpoint metadata")
+
+    external_test = args.test_manifest is not None
+    if external_test:
+        if not args.expected_test_manifest_sha256:
+            raise ValueError("External testing requires --expected-test-manifest-sha256")
+        if not args.external_test_event:
+            raise ValueError("External testing requires --external-test-event")
+        training_events = (
+            list(config.get("train_events", []))
+            + list(config.get("val_events", []))
+            + list(config.get("test_events", []))
+        )
+        test_manifest = args.test_manifest.resolve()
+        test_manifest_hash = validate_external_manifest(
+            test_manifest,
+            expected_sha256=args.expected_test_manifest_sha256,
+            expected_events=args.external_test_event,
+            training_events=training_events,
+        )
+        test_events = sorted(set(args.external_test_event))
+    else:
+        if args.expected_test_manifest_sha256 or args.external_test_event:
+            raise ValueError(
+                "External manifest hash/events require --test-manifest"
+            )
+        test_manifest = training_manifest
+        test_manifest_hash = training_manifest_hash
+        test_events = config["test_events"]
 
     output = args.output_dir.resolve()
     require_empty_dir(output)
@@ -72,7 +104,7 @@ def main() -> int:
     seed_everything(int(config["seed"]), bool(config["runtime"].get("deterministic", True)))
     crop = config["crop"]
     dataset = ChampionDamageDataset(
-        manifest,
+        test_manifest,
         "test",
         project_root=root,
         crop_size=int(crop["crop_size"]),
@@ -114,12 +146,15 @@ def main() -> int:
         "split": "test",
         "intervention": "real",
         "seed": int(config["seed"]),
-        "test_events": config["test_events"],
+        "test_events": test_events,
         "rows": len(dataset),
         "checkpoint_epoch": int(checkpoint["epoch"]),
         "checkpoint_best_epoch": int(checkpoint["best_epoch"]),
         "config_sha256": config_hash,
-        "manifest_sha256": manifest_hash,
+        "training_manifest_sha256": training_manifest_hash,
+        "test_manifest_sha256": test_manifest_hash,
+        "manifest_sha256": test_manifest_hash,
+        "external_test": external_test,
         "checkpoint_sha256": sha256_file(checkpoint_path),
         "stage1_checkpoint_sha256": stage1_hash,
         "test_evaluated": True,
