@@ -9,7 +9,7 @@
 - Train / validation / sealed test：104,344 / 22,388 / 22,422 栋建筑；
 - Manifest SHA256：`8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c`；
 - Split-map SHA256：`d586b076e99201db7998553f01314e4db05d42b5f2d8b6d1df800a7aaa38d3ce`；
-- Sealed test 未读取，所有结果均为 validation-only。
+- 7-event internal sealed test 已在 checkpoint 冻结后评估一次；External-Test-4 尚未执行。
 
 ## 结果概览
 
@@ -57,12 +57,22 @@ attempt01 和 attempt02 均出现全部预测为 `no_damage` 的坍缩，不能�
 
 要证明 Champion 相对 B2-4 的稳定收益，仍需同一 seed、同一训练预算的 B2-4 对照，以及 tile-level paired bootstrap 或 sealed test 评估。当前结果只能说明 Champion-style seed42 在 validation 上表现最好。
 
+## Final internal test
+
+| 模型 | Damage-only Macro-F1 | Four-class Macro-F1 | Accuracy | Balanced Accuracy |
+| --- | ---: | ---: | ---: | ---: |
+| B1 post-only | 0.697437 | 0.741624 | 0.784810 | 0.755828 |
+| **B2 pre+post** | **0.719591** | **0.760885** | **0.795469** | **0.772627** |
+
+B2−B1 的 damage-only Macro-F1 为 **+2.2154 pp**，按 tile 配对的 95% bootstrap 区间为 **[+0.7460, +4.4057] pp**。详见 [final test report](final_test_seed42/README.md)。
+
 ## 方法与证据
 
 - [Stage 1 实验报告](stage1_seed42/README.md)
 - [Stage 2 实验报告](stage2_seed42/REPORT_ZH.md)
 - [Stage 2 机器可读汇总](stage2_seed42/summary.json)
 - [Stage 2 全部 17 轮历史](stage2_seed42/history.jsonl)
+- [7-event sealed-test 报告](final_test_seed42/README.md)
 - [Stage 2 源码与数据哈希](stage2_seed42/SOURCE_SHA256SUMS.txt)
 - [Stage 2 checkpoint 哈希](stage2_seed42/checkpoint_hashes.txt)
 - [仓库历史实验索引](../README.md)

@@ -43,7 +43,7 @@ the machine-readable final record is in [summary.json](summary.json).
 - Input crop: 448 pixels with 32 pixels of context.
 - Swin-T U-Net trained for 20 epochs.
 - PyTorch 2.4.0a0 (NVIDIA build), Python 3.10.12, NVIDIA RTX 2080 Ti.
-- The sealed test split was not read.
+- Stage 1 was not separately evaluated on test. Test is now used only by the frozen Stage 2 final evaluation.
 - Stage 2 warm-starts from `localization/best.pt`; Stage 1 does not depend on a
   B1 checkpoint.
 

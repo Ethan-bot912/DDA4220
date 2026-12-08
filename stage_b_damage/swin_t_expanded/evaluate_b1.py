@@ -20,6 +20,7 @@ from train_b1 import (
     make_loader,
     prepare_images,
     sha256_file,
+    stable_hash,
 )
 
 
@@ -77,6 +78,15 @@ def main() -> int:
     config, project_root, manifest = load_config(args.config)
     if sha256_file(manifest) != config["manifest_sha256"]:
         raise RuntimeError("Manifest SHA256 does not match config")
+    checkpoint_path = args.checkpoint.resolve()
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    if checkpoint.get("config_sha256") != stable_hash(config):
+        raise RuntimeError("Checkpoint canonical config SHA256 does not match config")
+    if checkpoint.get("manifest_sha256") != config["manifest_sha256"]:
+        raise RuntimeError("Checkpoint manifest SHA256 does not match config")
+    output_dir = args.output_dir.resolve()
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise FileExistsError(f"Output directory is not empty: {output_dir}")
     device = choose_device(args.device or config["device"])
     dataset = XBDPostDataset(
         manifest,
@@ -89,19 +99,20 @@ def main() -> int:
     )
     loader = make_loader(dataset, config, train=False, seed=int(config["seed"]) + 17)
     model, _ = build_model(num_classes=int(config["num_classes"]), pretrained=False)
-    checkpoint = torch.load(args.checkpoint.resolve(), map_location="cpu", weights_only=False)
     model.load_state_dict(checkpoint["model"])
     model = model.to(device).eval()
     if config["channels_last"]:
         model = model.to(memory_format=torch.channels_last)
     metrics, rows = evaluate_export(model, loader, device, config)
 
-    output_dir = args.output_dir.resolve()
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=False)
     (output_dir / "metrics.json").write_text(
         json.dumps({
             "split": args.split,
-            "checkpoint": str(args.checkpoint.resolve()),
+            "checkpoint": str(checkpoint_path),
+            "checkpoint_sha256": sha256_file(checkpoint_path),
+            "checkpoint_epoch": int(checkpoint["epoch"]),
+            "checkpoint_best_epoch": int(checkpoint["best_epoch"]),
             "manifest_sha256": config["manifest_sha256"],
             "metrics": metrics,
         }, indent=2, ensure_ascii=False), encoding="utf-8"

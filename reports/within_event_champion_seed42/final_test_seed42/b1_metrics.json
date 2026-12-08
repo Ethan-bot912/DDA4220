@@ -1,0 +1,65 @@
+{
+  "split": "test",
+  "checkpoint": "<local B1 checkpoint; not published>",
+  "checkpoint_sha256": "032c3a2ca4a29169496f7c3c77a95ae278d5c35258cf431a7dc7fc79d753f4ca",
+  "manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+  "metrics": {
+    "n": 22422,
+    "accuracy": 0.7848095620372848,
+    "macro_f1": 0.7416236698036085,
+    "balanced_accuracy": 0.75582802851338,
+    "per_class": {
+      "no_damage": {
+        "precision": 0.902638762511374,
+        "recall": 0.8474681578129853,
+        "f1": 0.8741838574003605,
+        "support": 12876
+      },
+      "minor": {
+        "precision": 0.5771125426297841,
+        "recall": 0.6724061810154526,
+        "f1": 0.6211256117455138,
+        "support": 4530
+      },
+      "major": {
+        "precision": 0.7039013004334779,
+        "recall": 0.6578373325023372,
+        "f1": 0.680090206185567,
+        "support": 3209
+      },
+      "destroyed": {
+        "precision": 0.7431906614785992,
+        "recall": 0.8456004427227449,
+        "f1": 0.7910950038829926,
+        "support": 1807
+      }
+    },
+    "confusion": [
+      [
+        10912,
+        1482,
+        208,
+        274
+      ],
+      [
+        870,
+        3046,
+        493,
+        121
+      ],
+      [
+        272,
+        693,
+        2111,
+        133
+      ],
+      [
+        35,
+        57,
+        187,
+        1528
+      ]
+    ],
+    "macro_ap": 0.806529389001199
+  }
+}

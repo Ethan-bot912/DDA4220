@@ -13,7 +13,7 @@
 | Stage 1 | Swin-T U-Net building localization，最佳 Epoch 19 |
 | 主选择指标 | Validation damage-only Macro-F1，其次 four-class Macro-F1 |
 | 最终结果 | Epoch 10；damage-only Macro-F1 **0.705251** |
-| Test 边界 | `test_evaluated=false`；sealed test 未读取 |
+| Test 边界 | 冻结后执行一次 7-event internal sealed test；External-Test-4 未执行 |
 
 ## 方法和输入
 
@@ -119,8 +119,12 @@ Stage 2 的 17 轮累计 epoch 用时约 **58.96 小时**；Stage 1 训练用时
 1. 最终有效尝试没有类别坍缩，minor、major、destroyed 三类均有非零召回和 F1。
 2. 最佳结果为 Epoch 10，damage-only Macro-F1 为 0.705251；之后没有继续提升。
 3. major 仍是最弱的损伤类别之一，F1 为 0.697779；minor precision 仍较低，为 0.562248。
-4. 当前是单 seed、validation-only 结果，sealed test 尚未评估。
+4. 当前是单 seed 结果；7-event internal sealed test 已完成一次，详见[最终测试报告](../final_test_seed42/README.md)。
 5. 与 seed2026 B1/B2-simple/B2-4 的比较包含 seed 和实现差异，后续需要同 seed 对照或 paired tile bootstrap 才能形成稳定结论。
+
+## 7-event sealed test
+
+B2 Epoch 10 的 damage-only Macro-F1 为 **0.719591**；同协议 B1 post-only 为 **0.697437**，差值为 **+2.2154 pp**。tile-level paired bootstrap 95% 区间为 **[+0.7460, +4.4057] pp**。完整结果见[最终测试报告](../final_test_seed42/README.md)。
 
 ## 复现
 

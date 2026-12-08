@@ -9,6 +9,6 @@
 | Damage-only Macro-F1 | **0.705251** |
 | Four-class Macro-F1 | **0.749848** |
 | Accuracy | **0.792389** |
-| Sealed test | Not evaluated |
+| 7-event sealed test | Evaluated once; see [final test report](../final_test_seed42/README.md) |
 
 最终结果来自 `real_attempt03_aligned_ema`。attempt01 和 attempt02 是无效诊断运行，不计入最终性能。
