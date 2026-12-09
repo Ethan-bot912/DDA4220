@@ -13,7 +13,7 @@
 | PERF-001 | GPU 提速研究已发布 | 四事件；RTX4060 Laptop；seed42 | [并行加载](speed_four_event_20261024/README.md)；与其指定基线比较 |
 | PERF-002 | CPU 缓存研究已发布 | 四事件；i7-1165G7 CPU；单 seed 对照 | [缓存与 workers](speed_io_cpu_20261025/README.md)；A 组基线不完整，倍数限该环境 |
 | WE-000 | 事件内原始基线完成，test未评估；历史补录 | Matthew/Moore固定tile划分；B1/B2 seed42 attempt01 | [实验卡与划分对照](within_event_mm/original_baseline/README.md)；与EX-001为不同数据条件的诊断比较 |
-| WE-CHAMP-3407 | 七事件 Champion 与 post-only 基线配对完成，test 未评估 | 7 events（104,344 / 22,388 / 22,422）；B2 seed3407 + B1 seed3407 | [实验卡](within_event_champion_seed3407/README.md)、[中文分析](within_event_champion_seed3407/REPORT_ZH.md)；完整管线比较，非单因子；同方案 seed42 记录在 `exp/champion-seed42` 分支 |
+| WE-CHAMP-3407 | 七事件 Champion 与 post-only 基线配对完成，7-event internal test 已评估；External-Test-4 待评估 | 7 events（104,344 / 22,388 / 22,422）；B2 seed3407 + B1 seed3407 | [实验卡](within_event_champion_seed3407/README.md)、[中文分析](within_event_champion_seed3407/REPORT_ZH.md)、[sealed test](within_event_champion_seed3407/final_test_seed3407/README.md)；完整管线比较，非单因子；同方案 seed42 记录在 `exp/champion-seed42` 分支 |
 
 ## 准备与历史材料
 
@@ -41,3 +41,4 @@ WE-CHAMP-3407：7-event 事件内划分上，Champion B2（448、共享 Stage-1�
 - 未完成：sealed test、seed2026、tile 级配对 bootstrap；B1 未记录 per-event
 - 口径：完整管线比较，不能归因为单一“灾前影像”因子；B2 用 damaged-only、B1 用 pooled 四类选点；验证池化 mask 实际来自 manifest 多边形（配置声明与实现不一致，见实验卡限制第 3 条）
 - 数据与校验：manifest `8d5e4f48…4e8c`；权重在受控存储，SHA256 见各运行目录 `checkpoint_hashes.txt` 与 `SOURCE_SHA256SUMS.txt`
+- **7-event internal sealed test（22,422 栋，2026-12-09 执行一次）**：B1 damage-only 0.684448 / four-class 0.735025；B2 **0.722815 / 0.764041**；B2 − B1 = **+3.84 pp / +2.90 pp**，tile 级 paired bootstrap 95% CI [+2.57, +5.42] pp（damage-only），下界大于 0，满足预注册成功条件。详见 [sealed test 报告](within_event_champion_seed3407/final_test_seed3407/README.md)

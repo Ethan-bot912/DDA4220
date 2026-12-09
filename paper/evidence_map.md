@@ -28,3 +28,4 @@
 - [WE-CHAMP-3407](../reports/within_event_champion_seed3407/REPORT_ZH.md)：7-event 事件内划分，seed3407 的 Champion B2（448、共享 Stage-1、mask 池化）与原始 224 post-only Swin-T 配对。B2 four-class 0.7486 / damaged-only 0.7027，B1 0.7262 / 0.6732；seed42 同口径差值为 +2.58 / +3.30 pp，本 seed 为 +2.24 / +2.95 pp。
 - 可支持的候选表述：在该划分上，Champion 管线相对 224 post-only 基线的优势在两个 seed 上方向与量级一致，大于 seed 间波动（0.1–0.3 pp）。
 - 不能支持：把差值归因为“灾前影像”单一因子（crop、架构、初始化、池化同时不同）；跨事件泛化；独立测试成绩。尚缺：sealed test、seed2026、tile 级配对 bootstrap、B1 的 per-event 记录。
+- [7-event internal sealed test](../reports/within_event_champion_seed3407/final_test_seed3407/README.md)（2026-12-09 单次执行，22,422 栋）：B1 damage-only 0.684448 / four-class 0.735025，B2 0.722815 / 0.764041；B2 − B1 = +3.84 / +2.90 pp，tile 级 paired bootstrap 95% CI（damage-only）[+2.57, +5.42] pp，下界 > 0。可支持“在 7-event 事件内留出集上，Champion 管线的 damage-only Macro-F1 相对 224 post-only 基线稳定更高”；不能支持跨事件泛化或单一因子归因；seed42 同口径为 +2.22 pp，两 seed 方向一致。
