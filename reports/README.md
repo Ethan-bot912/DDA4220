@@ -41,4 +41,4 @@ WE-CHAMP-2026：七事件事件内划分上的 Champion B2 Stage 2 seed2026。�
 - 三 seed B2 验证：seed42 / seed3407 / seed2026 的 four-class Macro-F1 为 0.749538 ± 0.000854，damaged-only Macro-F1 为 0.704246 ± 0.001377；仅反映训练随机性
 - 未完成：seed2026 的 B1 配对、tile 级配对 bootstrap、sealed test；sealed test 的 22,422 栋未读取
 - 口径：配置声明验证用预测 mask，但 `15d3960` 的池化 mask 实际来自 manifest 多边形 GT；Dice 比较预测 localization mask 与该 GT mask。全管线结果不能归因为单一灾前影像因子
-- 数据与校验：manifest `8d5e4f48…4e8c`；Stage-1 `9da72d7d…f94f`；权重 SHA256 见 [checkpoint_hashes.txt](within_event_champion_seed2026/stage2_seed2026/checkpoint_hashes.txt)
+- 数据与校验：manifest `8d5e4f48…4e8c`；Stage-1 `9da72d7d…f94f`；best / last 权重在 [Release](https://github.com/Ethan-bot912/DDA4220/releases/tag/within-event-champion-b2-seed2026-20261209)，SHA256 见 [checkpoint_hashes.txt](within_event_champion_seed2026/stage2_seed2026/checkpoint_hashes.txt)

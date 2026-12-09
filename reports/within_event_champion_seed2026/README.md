@@ -24,7 +24,7 @@
 
 | 模型 | seed | attempt | 状态 | summary / history / metadata | 权重与校验入口 |
 | --- | ---: | --- | --- | --- | --- |
-| Champion B2 maskpool（real） | 2026 | attempt01 | 完成，11/20 轮早停，best epoch 6，39.14 h | [运行记录](stage2_seed2026/README.md)、[summary](stage2_seed2026/summary.json)、[history](stage2_seed2026/history.jsonl)、[metadata](stage2_seed2026/run_metadata.json) | [checkpoint hashes](stage2_seed2026/checkpoint_hashes.txt)、[source hashes](stage2_seed2026/SOURCE_SHA256SUMS.txt) |
+| Champion B2 maskpool（real） | 2026 | attempt01 | 完成，11/20 轮早停，best epoch 6，39.14 h | [运行记录](stage2_seed2026/README.md)、[summary](stage2_seed2026/summary.json)、[history](stage2_seed2026/history.jsonl)、[metadata](stage2_seed2026/run_metadata.json) | [权重 Release](https://github.com/Ethan-bot912/DDA4220/releases/tag/within-event-champion-b2-seed2026-20261209)、[checkpoint hashes](stage2_seed2026/checkpoint_hashes.txt)、[source hashes](stage2_seed2026/SOURCE_SHA256SUMS.txt) |
 
 ## 结果与证据
 

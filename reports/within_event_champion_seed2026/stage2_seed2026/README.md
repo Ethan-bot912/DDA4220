@@ -97,6 +97,8 @@ pooled 指标由合并混淆矩阵计算。事件平均 four-class F1 为 0.6342
 
 本地 `predictions_val.csv` 未上传，SHA256 为 `329d2dabafd0e0416ea59586d3673785dec4fe773ae6393aef07ce961c75c713`。
 
+完整权重与校验文件在 [GitHub Release](https://github.com/Ethan-bot912/DDA4220/releases/tag/within-event-champion-b2-seed2026-20261209)。资产 `final-best_epoch6.pt` 对应运行目录的 `best.pt`，`last_epoch11.pt` 对应 `last.pt`。
+
 ## 复现
 
 ```bash
