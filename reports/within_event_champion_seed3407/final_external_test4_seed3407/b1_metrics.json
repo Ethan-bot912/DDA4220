@@ -1,0 +1,76 @@
+{
+  "split": "test",
+  "checkpoint": "/124090614/run/DDA4220/runs/within_event_7events/b1/seed3407/best.pt",
+  "checkpoint_sha256": "8ba7cb27afd685f0abfac9ca19e091c33b56126069d3f052cfbc762a3dbbce1d",
+  "checkpoint_epoch": 16,
+  "checkpoint_best_epoch": 16,
+  "test_events": [
+    "guatemala-volcano",
+    "nepal-flooding",
+    "santa-rosa-wildfire",
+    "sunda-tsunami"
+  ],
+  "training_manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+  "test_manifest_sha256": "d4d87e927814a61e7aca0a093b12e5848086dc0b7d9830b6cd40548a6057cd24",
+  "manifest_sha256": "d4d87e927814a61e7aca0a093b12e5848086dc0b7d9830b6cd40548a6057cd24",
+  "external_test": true,
+  "metrics": {
+    "n": 78621,
+    "accuracy": 0.5565434171531779,
+    "macro_f1": 0.37278552013447175,
+    "balanced_accuracy": 0.4602375828649172,
+    "per_class": {
+      "no_damage": {
+        "precision": 0.8740692389517455,
+        "recall": 0.5843043457181182,
+        "f1": 0.7004000348698676,
+        "support": 61877
+      },
+      "minor": {
+        "precision": 0.1161344537815126,
+        "recall": 0.39253929180079533,
+        "f1": 0.17923998097790841,
+        "support": 5281
+      },
+      "major": {
+        "precision": 0.0469761675161868,
+        "recall": 0.06904231625835189,
+        "f1": 0.0559108050500082,
+        "support": 4939
+      },
+      "destroyed": {
+        "precision": 0.4269838656568983,
+        "recall": 0.7950643776824035,
+        "f1": 0.5555912596401029,
+        "support": 6524
+      }
+    },
+    "confusion": [
+      [
+        36155,
+        13644,
+        5788,
+        6290
+      ],
+      [
+        2381,
+        2073,
+        448,
+        379
+      ],
+      [
+        2319,
+        1987,
+        341,
+        292
+      ],
+      [
+        509,
+        146,
+        682,
+        5187
+      ]
+    ],
+    "macro_ap": 0.43098536487672745
+  }
+}
