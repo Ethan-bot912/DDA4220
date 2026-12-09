@@ -28,3 +28,7 @@
 /reports/within_event_mm/b2_structure/** -text whitespace=cr-at-eol
 /reports/within_event_mm/ordinal_learning/** -text whitespace=cr-at-eol
 /reports/within_event_mm/resolution/** -text whitespace=cr-at-eol
+
+# Within-event Champion seed2026 evidence and executed configs (2026-12-09).
+/reports/within_event_champion_seed2026/** -text whitespace=cr-at-eol
+/configs/within_event_7events_b2_champion_maskpool_seed2026.json text eol=lf
