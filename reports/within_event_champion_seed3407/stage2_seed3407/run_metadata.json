@@ -1,0 +1,292 @@
+{
+  "experiment_id": "within_event_7events_b2_champion_maskpool_seed3407_v1",
+  "stage": "damage",
+  "intervention": "real",
+  "seed": 3407,
+  "config_sha256": "01e54f48ffac30d6c3c0919c029292323096486889a081a164c688c2f487b06e",
+  "config": {
+    "experiment_id": "within_event_7events_b2_champion_maskpool_seed3407_v1",
+    "status": "ready_shared_stage1",
+    "comparison_role": "primary_b2_champion_style_temporal_model",
+    "entrypoint": "stage_b_damage/swin_t_b2_champion_maskpool/run_champion.py",
+    "source_reference": {
+      "name": "xView2 first-place solution",
+      "url": "https://github.com/DIUx-xView/xView2_first_place",
+      "adaptation": "shared-weight pre/post Siamese late fusion with building-mask pooling and ordinal damage heads"
+    },
+    "seed": 3407,
+    "seed_plan": [
+      42,
+      2026,
+      3407
+    ],
+    "project_root": "..",
+    "manifest": "dataset/within_event_7events/manifest_classification.csv",
+    "manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+    "split_map_sha256": "d586b076e99201db7998553f01314e4db05d42b5f2d8b6d1df800a7aaa38d3ce",
+    "data_lock_sha256": "3177555c0fa446df65b08bcc4e043fedee8d4e1f103b9da0844732982da66b5f",
+    "output_dir": "../runs/within_event_7events/b2_champion_maskpool/seed3407",
+    "train_split": "train",
+    "val_split": "val",
+    "test_split": "test",
+    "train_events": [
+      "hurricane-harvey",
+      "hurricane-matthew",
+      "hurricane-michael",
+      "joplin-tornado",
+      "lower-puna-volcano",
+      "moore-tornado",
+      "tuscaloosa-tornado"
+    ],
+    "val_events": [
+      "hurricane-harvey",
+      "hurricane-matthew",
+      "hurricane-michael",
+      "joplin-tornado",
+      "lower-puna-volcano",
+      "moore-tornado",
+      "tuscaloosa-tornado"
+    ],
+    "test_events": [
+      "hurricane-harvey",
+      "hurricane-matthew",
+      "hurricane-michael",
+      "joplin-tornado",
+      "lower-puna-volcano",
+      "moore-tornado",
+      "tuscaloosa-tornado"
+    ],
+    "expected_train_rows": 104344,
+    "expected_val_rows": 22388,
+    "expected_test_rows": 22422,
+    "expected_train_counts": {
+      "no_damage": 60091,
+      "minor": 21215,
+      "major": 14602,
+      "destroyed": 8436
+    },
+    "expected_val_counts": {
+      "no_damage": 12875,
+      "minor": 4551,
+      "major": 3149,
+      "destroyed": 1813
+    },
+    "expected_test_counts": {
+      "no_damage": 12876,
+      "minor": 4530,
+      "major": 3209,
+      "destroyed": 1807
+    },
+    "task": {
+      "labels": [
+        "no_damage",
+        "minor",
+        "major",
+        "destroyed"
+      ],
+      "label_source": "existing building-level post-disaster damage label",
+      "building_mask_required": true,
+      "mask_leakage_rule": "mask targets are generated from train labels or the pre-localization stage only; validation and test use predicted pre-localization masks",
+      "primary_metric": "damaged_only_macro_f1",
+      "secondary_metrics": [
+        "pooled_macro_f1",
+        "balanced_accuracy",
+        "macro_ap",
+        "binary_damage_f1",
+        "event_macro_f1",
+        "per_class_f1"
+      ],
+      "checkpoint_selection": "validation damaged_only_macro_f1, then pooled_macro_f1 as tie-break",
+      "tie_rule": "earlier_epoch",
+      "success_rule": {
+        "minimum_damaged_only_macro_f1_gain_pp_vs_b1": 2.0,
+        "bootstrap_unit": "tile",
+        "confidence_level": 0.95,
+        "lower_bound_must_exceed_zero": true
+      }
+    },
+    "stage1_localization": {
+      "enabled": true,
+      "name": "pre_building_localization",
+      "input": "pre",
+      "architecture": "swin_t_unet",
+      "encoder_pretrained": "IMAGENET1K_V1",
+      "target": "building_footprint_mask",
+      "training_mask_source": "manifest_projected_building_bbox_or_polygon",
+      "validation_mask_source": "predicted_pre_localization",
+      "test_mask_source": "predicted_pre_localization",
+      "loss": {
+        "dice_weight": 1.0,
+        "focal_weight": 1.0,
+        "focal_gamma": 2.0
+      },
+      "epochs": 20,
+      "early_stopping_patience": 5,
+      "checkpoint_selection": "validation_dice",
+      "output_dir": "../runs/within_event_7events/b2_champion_maskpool/seed42/localization"
+    },
+    "stage2_damage": {
+      "name": "shared_weight_siamese_ordinal_damage",
+      "architecture": "shared_weight_siamese_swin_t_unet",
+      "input_order": [
+        "pre",
+        "post"
+      ],
+      "encoder_weight_sharing": true,
+      "encoder_initialization": "stage1_localization_checkpoint_copied_to_both_temporal_branches",
+      "fusion_location": "late_decoder",
+      "fusion_features": [
+        "f_pre",
+        "f_post",
+        "abs_f_post_minus_f_pre"
+      ],
+      "fusion_operation": "channel_concat_then_1x1_projection",
+      "building_mask_pooling": "masked_mean_pooling_over_predicted_pre_building_mask",
+      "heads": {
+        "four_class_softmax": true,
+        "ordinal_thresholds": [
+          "damage_ge_minor",
+          "damage_ge_major",
+          "damage_ge_destroyed"
+        ],
+        "binary_damage": true
+      },
+      "output_dir": "../runs/within_event_7events/b2_champion_maskpool/seed3407/damage"
+    },
+    "crop": {
+      "crop_size": 448,
+      "context": 32,
+      "source": "post_building_bbox_centered_window_projected_to_pre",
+      "resize": "bilinear",
+      "preserve_building_mask": true
+    },
+    "alignment": {
+      "enabled": true,
+      "method": "phase_translation",
+      "max_shift": 6,
+      "downsample": 4,
+      "min_score": 0.05,
+      "apply_before_mask_pooling": true
+    },
+    "radiometric": {
+      "enabled": false,
+      "reason": "first champion-style run must preserve absolute temporal change; add as a later ablation"
+    },
+    "augmentation": {
+      "enabled": true,
+      "paired_spatial_transform": true,
+      "d4": true,
+      "independent_photometric": false,
+      "photometric_probability": 0.15,
+      "brightness": 0.05,
+      "contrast": 0.05,
+      "gamma": 0.04,
+      "misalignment_probability": 0.1,
+      "misalignment_pixels": 2,
+      "pre_dropout_probability": 0.0
+    },
+    "training": {
+      "stage2_epochs": 20,
+      "early_stopping_patience": 5,
+      "batch_size": 4,
+      "gradient_accumulation_steps": 4,
+      "effective_batch_size": 16,
+      "optimizer": "AdamW",
+      "backbone_learning_rate": 2e-05,
+      "decoder_learning_rate": 0.0001,
+      "head_learning_rate": 0.0005,
+      "weight_decay": 0.01,
+      "warmup_epochs": 2,
+      "freeze_localization_encoder_epochs": 0,
+      "ema": true,
+      "ema_decay": 0.999,
+      "class_sampling": {
+        "enabled": true,
+        "minor_major_destroyed_multiplier": 2.0,
+        "replacement": true
+      },
+      "loss": {
+        "four_class_weight": 1.0,
+        "ordinal_weight": 1.0,
+        "binary_damage_weight": 0.5,
+        "dice_mask_weight": 0.5,
+        "focal_gamma": 2.0
+      },
+      "hard_negative_bootstrap": false,
+      "hard_negative_source": "train_only_manifest_fallback",
+      "calibration_fraction": 0.0
+    },
+    "runtime": {
+      "device": "cuda",
+      "num_workers": 4,
+      "max_open_files": 64,
+      "pin_memory": true,
+      "persistent_workers": true,
+      "prefetch_factor": 2,
+      "amp": true,
+      "amp_dtype": "float16",
+      "channels_last": true,
+      "deterministic": true,
+      "allow_tf32": false,
+      "max_train": 0,
+      "max_val": 0,
+      "eval_test": false
+    },
+    "controls": {
+      "b1": "configs/within_event_7events_b1_champion_zero_pre_seed3407.json",
+      "architecture_control": "same champion mask-pooling model with post-only input",
+      "intervention_controls": [
+        "real_pre",
+        "zero_pre",
+        "within_event_shuffled_pre"
+      ]
+    },
+    "publication_boundary": {
+      "test_evaluated": false,
+      "raw_data_published": false,
+      "checkpoints_published": false,
+      "prediction_rows_published": false,
+      "publish_config_and_protocol_only": true
+    },
+    "shared_stage1": {
+      "source_seed": 42,
+      "checkpoint": "runs/within_event_7events/b2_champion_maskpool/seed42/localization/best.pt",
+      "sha256": "9da72d7dae46ab34f6ccb88376f69566bdbd59a1a8490a7decaf5e101467f94f",
+      "allow_stage1_training": false
+    }
+  },
+  "manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+  "manifest": "/124090614/dda4220_7events_data/within_event_7events/manifest_classification.csv",
+  "stage1_checkpoint": "/124090614/run/pkg/localization/best.pt",
+  "stage1_checkpoint_sha256": "9da72d7dae46ab34f6ccb88376f69566bdbd59a1a8490a7decaf5e101467f94f",
+  "warm_start": {
+    "checkpoint": "/124090614/run/pkg/localization/best.pt",
+    "loaded_tensors": 247,
+    "new_tensor_count": 21,
+    "epoch": 19,
+    "manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+    "config_sha256": "039ef82c27ef78839d2442a95742f980de6ab3cc5982d13526d1127f8dfcd704"
+  },
+  "train_rows": 104344,
+  "val_rows": 22388,
+  "class_counts": {
+    "no_damage": 60091,
+    "minor": 21215,
+    "major": 14602,
+    "destroyed": 8436
+  },
+  "class_weights": [
+    0.4116448163986206,
+    0.853177011013031,
+    1.1081552505493164,
+    1.6270228624343872
+  ],
+  "environment": {
+    "python": "3.10.12",
+    "torch": "2.4.0a0+f70bd71a48.nv24.06",
+    "numpy": "1.24.4",
+    "platform": "Linux-5.15.0-60-generic-x86_64-with-glibc2.35",
+    "gpu": "NVIDIA GeForce RTX 2080 Ti"
+  },
+  "test_evaluated": false
+}

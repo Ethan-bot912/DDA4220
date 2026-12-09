@@ -1,0 +1,57 @@
+{
+  "events": [
+    "nepal-flooding",
+    "santa-rosa-wildfire",
+    "guatemala-volcano",
+    "sunda-tsunami"
+  ],
+  "archive_splits": [
+    "hold",
+    "test",
+    "tier1",
+    "tier3"
+  ],
+  "paired_tiles": 1172,
+  "tiles_with_labelled_buildings": 1055,
+  "buildings": 78621,
+  "dropped_unknown": 4537,
+  "class_counts": {
+    "no_damage": 61877,
+    "minor": 5281,
+    "major": 4939,
+    "destroyed": 6524
+  },
+  "per_event": {
+    "guatemala-volcano": {
+      "buildings": 813,
+      "no_damage": 731,
+      "minor": 26,
+      "major": 23,
+      "destroyed": 33
+    },
+    "nepal-flooding": {
+      "buildings": 41582,
+      "no_damage": 31225,
+      "minor": 5134,
+      "major": 4721,
+      "destroyed": 502
+    },
+    "santa-rosa-wildfire": {
+      "buildings": 21869,
+      "no_damage": 15843,
+      "minor": 121,
+      "major": 95,
+      "destroyed": 5810
+    },
+    "sunda-tsunami": {
+      "buildings": 14357,
+      "no_damage": 14078,
+      "minor": 0,
+      "major": 100,
+      "destroyed": 179
+    }
+  },
+  "manifest_sha256": "d4d87e927814a61e7aca0a093b12e5848086dc0b7d9830b6cd40548a6057cd24",
+  "source_archive": "xview2_geotiff_complete.tgz",
+  "rebuild_note": "Re-derived with tools/build_xview2_manifest.py from the complete xView2 GeoTIFF archive (four test events, archive splits hold/test/tier1/tier3, --drop-unknown). Row-level statistics match the seed42 publication summary; the byte hash differs from 81b52569... because image paths use a different prefix (external4/geotiffs vs dataset/expanded_7events)."
+}
