@@ -22,3 +22,9 @@
 - [WE-001–WE-008](../reports/within_event_mm/eight_factor_final/REPORT_ZH.md)：七项训练对照、一项诊断，固定事件内val，单seed42。B1的256 pooled-best +1.081pp而对应事件平均−0.171pp；不支持稳定改善。B2的256 +2.840pp为积极开发信号，存在摧毁召回取舍。
 - [事后口径敏感性](../reports/within_event_mm/eight_factor_final/metric_sensitivity.csv)、[固定模型tile区间](../reports/within_event_mm/eight_factor_final/tile_bootstrap.csv)：不包含训练seed/选优不确定性，不作显著性或跨事件主张。
 - [test接触勘误](../reports/within_event_mm/eight_factor_final/test_exposure_metadata_audit.json)：当前内部留出已在旧expanded验证出现；项目层面非未接触独立test。
+
+## 七事件 Champion 证据更新（2026-12-09）
+
+- [WE-CHAMP-3407](../reports/within_event_champion_seed3407/REPORT_ZH.md)：7-event 事件内划分，seed3407 的 Champion B2（448、共享 Stage-1、mask 池化）与原始 224 post-only Swin-T 配对。B2 four-class 0.7486 / damaged-only 0.7027，B1 0.7262 / 0.6732；seed42 同口径差值为 +2.58 / +3.30 pp，本 seed 为 +2.24 / +2.95 pp。
+- 可支持的候选表述：在该划分上，Champion 管线相对 224 post-only 基线的优势在两个 seed 上方向与量级一致，大于 seed 间波动（0.1–0.3 pp）。
+- 不能支持：把差值归因为“灾前影像”单一因子（crop、架构、初始化、池化同时不同）；跨事件泛化；独立测试成绩。尚缺：sealed test、seed2026、tile 级配对 bootstrap、B1 的 per-event 记录。
