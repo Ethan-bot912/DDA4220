@@ -1,0 +1,326 @@
+{
+  "experiment_id": "within_event_7events_b2_champion_maskpool_seed2026_v1",
+  "split": "test",
+  "intervention": "real",
+  "seed": 2026,
+  "test_events": [
+    "guatemala-volcano",
+    "nepal-flooding",
+    "santa-rosa-wildfire",
+    "sunda-tsunami"
+  ],
+  "rows": 78621,
+  "checkpoint_epoch": 6,
+  "checkpoint_best_epoch": 6,
+  "config_sha256": "d2f690fb36c045fa34795a00cb20fb30013f2979a264fe93e10fbf7951870a49",
+  "training_manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+  "test_manifest_sha256": "d4d87e927814a61e7aca0a093b12e5848086dc0b7d9830b6cd40548a6057cd24",
+  "manifest_sha256": "d4d87e927814a61e7aca0a093b12e5848086dc0b7d9830b6cd40548a6057cd24",
+  "external_test": true,
+  "checkpoint_sha256": "7f6219938c4dcb69f6a465b3252d559f7126e4dade99eeb2ea2325a7ccc89ce6",
+  "stage1_checkpoint_sha256": "9da72d7dae46ab34f6ccb88376f69566bdbd59a1a8490a7decaf5e101467f94f",
+  "test_evaluated": true,
+  "metrics": {
+    "n": 78621,
+    "accuracy": 0.5223540784268834,
+    "macro_f1": 0.3545738053985349,
+    "macro_f1_damage_classes": 0.25043049134929674,
+    "binary_damage_f1": 0.4042145593869732,
+    "balanced_accuracy": 0.44174825930384126,
+    "per_class": {
+      "no_damage": {
+        "precision": 0.8627818102541742,
+        "recall": 0.5436430337605249,
+        "f1": 0.6670037475462495,
+        "support": 61877
+      },
+      "minor": {
+        "precision": 0.08287581699346405,
+        "recall": 0.30013255065328537,
+        "f1": 0.12988609358354503,
+        "support": 5281
+      },
+      "major": {
+        "precision": 0.07962328767123288,
+        "recall": 0.11297833569548492,
+        "f1": 0.09341257219385621,
+        "support": 4939
+      },
+      "destroyed": {
+        "precision": 0.39158456181939405,
+        "recall": 0.8102391171060699,
+        "f1": 0.527992808270489,
+        "support": 6524
+      }
+    },
+    "confusion": [
+      [
+        33639,
+        16005,
+        5074,
+        7159
+      ],
+      [
+        2736,
+        1585,
+        443,
+        517
+      ],
+      [
+        2359,
+        1485,
+        558,
+        537
+      ],
+      [
+        255,
+        50,
+        933,
+        5286
+      ]
+    ],
+    "mask_dice": 0.8607445088234505,
+    "per_event": {
+      "guatemala-volcano": {
+        "n": 813,
+        "accuracy": 0.9163591635916359,
+        "macro_f1": 0.6105092789346933,
+        "macro_f1_damage_classes": 0.4926495726495726,
+        "binary_damage_f1": 0.7078651685393258,
+        "balanced_accuracy": 0.6485777773248778,
+        "per_class": {
+          "no_damage": {
+            "precision": 0.9735006973500697,
+            "recall": 0.9548563611491108,
+            "f1": 0.9640883977900552,
+            "support": 731
+          },
+          "minor": {
+            "precision": 0.2916666666666667,
+            "recall": 0.2692307692307692,
+            "f1": 0.27999999999999997,
+            "support": 26
+          },
+          "major": {
+            "precision": 0.4444444444444444,
+            "recall": 0.5217391304347826,
+            "f1": 0.48,
+            "support": 23
+          },
+          "destroyed": {
+            "precision": 0.6222222222222222,
+            "recall": 0.8484848484848485,
+            "f1": 0.7179487179487178,
+            "support": 33
+          }
+        },
+        "confusion": [
+          [
+            698,
+            13,
+            10,
+            10
+          ],
+          [
+            16,
+            7,
+            1,
+            2
+          ],
+          [
+            2,
+            4,
+            12,
+            5
+          ],
+          [
+            1,
+            0,
+            4,
+            28
+          ]
+        ]
+      },
+      "nepal-flooding": {
+        "n": 41582,
+        "accuracy": 0.45317685537011204,
+        "macro_f1": 0.2578535244987758,
+        "macro_f1_damage_classes": 0.13565870620818873,
+        "binary_damage_f1": 0.342375124048958,
+        "balanced_accuracy": 0.375259852398093,
+        "per_class": {
+          "no_damage": {
+            "precision": 0.7612971578607951,
+            "recall": 0.5292874299439552,
+            "f1": 0.624437979370537,
+            "support": 31225
+          },
+          "minor": {
+            "precision": 0.1383777023405396,
+            "recall": 0.3017140631086872,
+            "f1": 0.18973542381185696,
+            "support": 5134
+          },
+          "major": {
+            "precision": 0.15333333333333332,
+            "recall": 0.10230883287439102,
+            "f1": 0.12272900520899506,
+            "support": 4721
+          },
+          "destroyed": {
+            "precision": 0.05154639175257732,
+            "recall": 0.5677290836653387,
+            "f1": 0.09451168960371413,
+            "support": 502
+          }
+        },
+        "confusion": [
+          [
+            16527,
+            8163,
+            2275,
+            4260
+          ],
+          [
+            2711,
+            1549,
+            384,
+            490
+          ],
+          [
+            2285,
+            1459,
+            483,
+            494
+          ],
+          [
+            186,
+            23,
+            8,
+            285
+          ]
+        ]
+      },
+      "santa-rosa-wildfire": {
+        "n": 21869,
+        "accuracy": 0.5505510082765559,
+        "macro_f1": 0.3842269029135368,
+        "macro_f1_damage_classes": 0.3063548731783399,
+        "binary_damage_f1": 0.5774396995811468,
+        "balanced_accuracy": 0.5283659420297401,
+        "per_class": {
+          "no_damage": {
+            "precision": 0.9959292532285233,
+            "recall": 0.4478318500284037,
+            "f1": 0.6178429921191274,
+            "support": 15843
+          },
+          "minor": {
+            "precision": 0.004968305636457084,
+            "recall": 0.2396694214876033,
+            "f1": 0.009734810339039947,
+            "support": 121
+          },
+          "major": {
+            "precision": 0.01527133896918462,
+            "recall": 0.5894736842105263,
+            "f1": 0.029771398192450827,
+            "support": 95
+          },
+          "destroyed": {
+            "precision": 0.9273039496279336,
+            "recall": 0.8364888123924269,
+            "f1": 0.879558411003529,
+            "support": 5810
+          }
+        },
+        "confusion": [
+          [
+            7095,
+            5777,
+            2643,
+            328
+          ],
+          [
+            9,
+            29,
+            58,
+            25
+          ],
+          [
+            4,
+            7,
+            56,
+            28
+          ],
+          [
+            16,
+            24,
+            910,
+            4860
+          ]
+        ]
+      },
+      "sunda-tsunami": {
+        "n": 14357,
+        "accuracy": 0.6574493278540084,
+        "macro_f1": 0.23112538523944212,
+        "macro_f1_damage_classes": 0.04398949325599693,
+        "binary_damage_f1": 0.06118914758514528,
+        "balanced_accuracy": 0.45441324644313424,
+        "per_class": {
+          "no_damage": {
+            "precision": 0.9872867888547515,
+            "recall": 0.6619548231282852,
+            "f1": 0.7925330611897777,
+            "support": 14078
+          },
+          "minor": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "major": {
+            "precision": 0.042682926829268296,
+            "recall": 0.07,
+            "f1": 0.05303030303030303,
+            "support": 100
+          },
+          "destroyed": {
+            "precision": 0.042101341281669154,
+            "recall": 0.6312849162011173,
+            "f1": 0.07893817673768774,
+            "support": 179
+          }
+        },
+        "confusion": [
+          [
+            9319,
+            2052,
+            146,
+            2561
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            68,
+            15,
+            7,
+            10
+          ],
+          [
+            52,
+            3,
+            11,
+            113
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -13,6 +13,7 @@
 | PERF-001 | GPU 提速研究已发布 | 四事件；RTX4060 Laptop；seed42 | [并行加载](speed_four_event_20261024/README.md)；与其指定基线比较 |
 | PERF-002 | CPU 缓存研究已发布 | 四事件；i7-1165G7 CPU；单 seed 对照 | [缓存与 workers](speed_io_cpu_20261025/README.md)；A 组基线不完整，倍数限该环境 |
 | WE-000 | 事件内原始基线完成，test未评估；历史补录 | Matthew/Moore固定tile划分；B1/B2 seed42 attempt01 | [实验卡与划分对照](within_event_mm/original_baseline/README.md)；与EX-001为不同数据条件的诊断比较 |
+| WE-CHAMP-2026 | 七事件 seed2026 完成：B2 seed2026（已有 Release）+ B1 补训 20/20；7-event internal test 与 External-Test-4 均已完成 B1/B2 配对评估 | 7 events（train 104,344 / val 22,388 / sealed test 22,422）；external 78,621 栋 | [实验卡](within_event_champion_seed2026/README.md)、[B1 运行卡](within_event_champion_seed2026/b1_seed2026/README.md)、[sealed test](within_event_champion_seed2026/final_test_seed2026/README.md)、[External-Test-4](within_event_champion_seed2026/final_external_test4_seed2026/README.md)；内部测试 B2 − B1 = +3.67 pp（CI > 0），外部测试 **−1.71 pp（CI < 0）** |
 
 ## 准备与历史材料
 
@@ -31,3 +32,13 @@
 WE-001等权、WE-002事件采样、WE-003历史亮度、WE-004目标/背景、WE-005配准诊断、WE-006 B2结构、WE-007顺序学习、WE-008分辨率：[最终中文报告](within_event_mm/eight_factor_final/REPORT_ZH.md)。七项训练对照完成，配准仅诊断；单seed42，第八四组20轮。原规则及事后敏感性分开，旧六因素汇总不新增发布。
 
 勘误：WE-000等历史材料的test封存只描述该模型层面；项目层面9012/9012键曾在EX-001验证池中，见最终报告，不能声称从未接触。
+
+## 七事件 Champion B2 seed2026 发布（2026-12-09）
+
+WE-CHAMP-2026：七事件事件内划分上的 Champion B2 Stage 2 seed2026。运行使用真实 pre + post、共享 seed42 第 19 轮 Stage-1 权重，完成 11/20 轮后正常早停。best epoch 6 的 pooled 四类 Macro-F1 为 0.750193，damaged-only Macro-F1 为 0.704811，accuracy 为 0.795292，balanced accuracy 为 0.760873。
+
+- 入口：[实验卡](within_event_champion_seed2026/README.md)、[中文分析](within_event_champion_seed2026/REPORT_ZH.md)、[逐轮运行记录](within_event_champion_seed2026/stage2_seed2026/README.md)
+- 三 seed B2 验证：seed42 / seed3407 / seed2026 的 four-class Macro-F1 为 0.749538 ± 0.000854，damaged-only Macro-F1 为 0.704246 ± 0.001377；仅反映训练随机性
+- 未完成：seed2026 的 B1 配对、tile 级配对 bootstrap、sealed test；sealed test 的 22,422 栋未读取
+- 口径：配置声明验证用预测 mask，但 `15d3960` 的池化 mask 实际来自 manifest 多边形 GT；Dice 比较预测 localization mask 与该 GT mask。全管线结果不能归因为单一灾前影像因子
+- 数据与校验：manifest `8d5e4f48…4e8c`；Stage-1 `9da72d7d…f94f`；best / last 权重在 [Release](https://github.com/Ethan-bot912/DDA4220/releases/tag/within-event-champion-b2-seed2026-20261209)，SHA256 见 [checkpoint_hashes.txt](within_event_champion_seed2026/stage2_seed2026/checkpoint_hashes.txt)
