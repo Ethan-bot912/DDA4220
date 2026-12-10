@@ -28,5 +28,7 @@
 - [WE-CHAMP-2026](../reports/within_event_champion_seed2026/REPORT_ZH.md)：7-event 事件内划分，Champion B2 Stage 2 seed2026 完成 11/20 轮，best epoch 6。pooled 四类 Macro-F1 0.750193，damaged-only Macro-F1 0.704811，accuracy 0.795292，balanced accuracy 0.760873。
 - B2 seed42 / seed3407 / seed2026 的三次验证运行 pooled 四类 Macro-F1 为 0.749538 ± 0.000854，damaged-only Macro-F1 为 0.704246 ± 0.001377。
 - 可支持的候选表述：在该固定开发验证划分上，同一 Champion B2 方案的三个训练 seed 结果接近，运行间差异小于 0.3 pp。
-- 不能支持：把结果归因为灾前影像单一因子；跨事件泛化；独立测试成绩；seed2026 的 B1 配对优势。尚缺 sealed test、tile 级配对 bootstrap 和同 seed B1。
+- 不能支持：把结果归因为灾前影像单一因子；跨事件泛化；独立测试成绩；seed2026 的 B1 配对优势。尚缺 tile 级配对 bootstrap 和同 seed B1。
+- [7-event internal sealed test](../reports/within_event_champion_seed2026/final_test_seed2026/README.md)（2026-12-10 单次执行，22,422 栋，B2 单独）：damage-only **0.719159**，four-class 0.761190，accuracy 0.798011，balanced accuracy 0.774749，mask Dice 0.913312。与 B2 seed42（0.719591 / 0.760885）和 seed3407（0.722815 / 0.764041）接近，damage-only 三 seed 极差 0.37 pp。可支持“B2 在该 test 划分上的 seed 波动很小”；**不支持** B2 − B1 差值（B1 seed2026 尚未训练）。
+- [External-Test-4](../reports/within_event_champion_seed2026/final_external_test4_seed2026/README.md)（2026-12-10 单次执行，78,621 栋，B2 单独）：damage-only **0.250430**，four-class 0.354574，accuracy 0.522354，balanced accuracy 0.441748。三 seed 外部 damage-only 为 0.25–0.29，均低于多数类基线 accuracy 0.787，不能表述为外部泛化成功；B1 配对与 bootstrap 待补。
 - 实现口径：配置声明验证用 predicted pre-localization mask，但 commit `15d3960` 的 train/val 都调用 `_target_mask(...)`。池化 mask 实际来自 manifest 多边形 GT，Dice 比较预测 localization mask 与该 GT mask。
