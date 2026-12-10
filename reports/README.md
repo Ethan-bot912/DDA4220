@@ -13,7 +13,7 @@
 | PERF-001 | GPU 提速研究已发布 | 四事件；RTX4060 Laptop；seed42 | [并行加载](speed_four_event_20261024/README.md)；与其指定基线比较 |
 | PERF-002 | CPU 缓存研究已发布 | 四事件；i7-1165G7 CPU；单 seed 对照 | [缓存与 workers](speed_io_cpu_20261025/README.md)；A 组基线不完整，倍数限该环境 |
 | WE-000 | 事件内原始基线完成，test未评估；历史补录 | Matthew/Moore固定tile划分；B1/B2 seed42 attempt01 | [实验卡与划分对照](within_event_mm/original_baseline/README.md)；与EX-001为不同数据条件的诊断比较 |
-| WE-CHAMP-2026 | 七事件 Champion B2 Stage 2 seed2026 完成；7-event internal test 与 External-Test-4 已各评估一次（B2 单独；B1 seed2026 训练中） | 7 events（train 104,344 / val 22,388 / sealed test 22,422）；external 78,621 栋；B2 seed2026 attempt01 | [实验卡](within_event_champion_seed2026/README.md)、[中文分析](within_event_champion_seed2026/REPORT_ZH.md)、[sealed test](within_event_champion_seed2026/final_test_seed2026/README.md)、[External-Test-4](within_event_champion_seed2026/final_external_test4_seed2026/README.md)；与 B2 seed42/seed3407 做三 seed 对照；B1 配对待补 |
+| WE-CHAMP-2026 | 七事件 seed2026 完成：B2 seed2026（已有 Release）+ B1 补训 20/20；7-event internal test 与 External-Test-4 均已完成 B1/B2 配对评估 | 7 events（train 104,344 / val 22,388 / sealed test 22,422）；external 78,621 栋 | [实验卡](within_event_champion_seed2026/README.md)、[B1 运行卡](within_event_champion_seed2026/b1_seed2026/README.md)、[sealed test](within_event_champion_seed2026/final_test_seed2026/README.md)、[External-Test-4](within_event_champion_seed2026/final_external_test4_seed2026/README.md)；内部测试 B2 − B1 = +3.67 pp（CI > 0），外部测试 **−1.71 pp（CI < 0）** |
 
 ## 准备与历史材料
 

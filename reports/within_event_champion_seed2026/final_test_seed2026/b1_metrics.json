@@ -1,0 +1,79 @@
+{
+  "split": "test",
+  "checkpoint": "/124090614/run/DDA4220/runs/within_event_7events/b1/seed2026/best.pt",
+  "checkpoint_sha256": "0fb88fc5345850de779a818be478dd6d3679e56712c2171d6dd5a7a157de22bf",
+  "checkpoint_epoch": 11,
+  "checkpoint_best_epoch": 11,
+  "test_events": [
+    "hurricane-harvey",
+    "hurricane-matthew",
+    "hurricane-michael",
+    "joplin-tornado",
+    "lower-puna-volcano",
+    "moore-tornado",
+    "tuscaloosa-tornado"
+  ],
+  "training_manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+  "test_manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+  "manifest_sha256": "8d5e4f48e8b368e5b8c93ba2d6b534dc39deaa53e991ad8e7c137df536794e8c",
+  "external_test": false,
+  "metrics": {
+    "n": 22422,
+    "accuracy": 0.7866827223262867,
+    "macro_f1": 0.7335958988914212,
+    "balanced_accuracy": 0.7258205708222185,
+    "per_class": {
+      "no_damage": {
+        "precision": 0.8894703952507421,
+        "recall": 0.8843584964274619,
+        "f1": 0.8869070799906534,
+        "support": 12876
+      },
+      "minor": {
+        "precision": 0.5698409657022419,
+        "recall": 0.6565121412803532,
+        "f1": 0.6101138578315725,
+        "support": 4530
+      },
+      "major": {
+        "precision": 0.6892988929889299,
+        "recall": 0.5821128077282642,
+        "f1": 0.6311877006251057,
+        "support": 3209
+      },
+      "destroyed": {
+        "precision": 0.833826138379657,
+        "recall": 0.7802988378527946,
+        "f1": 0.8061749571183533,
+        "support": 1807
+      }
+    },
+    "confusion": [
+      [
+        11387,
+        1247,
+        146,
+        96
+      ],
+      [
+        1015,
+        2974,
+        463,
+        78
+      ],
+      [
+        314,
+        920,
+        1868,
+        107
+      ],
+      [
+        86,
+        78,
+        233,
+        1410
+      ]
+    ],
+    "macro_ap": 0.7820164080988425
+  }
+}

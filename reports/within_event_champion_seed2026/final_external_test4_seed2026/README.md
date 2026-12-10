@@ -1,12 +1,10 @@
-# External-Test-4 — B2 Champion seed2026
+# External-Test-4 — seed2026
 
 ## 状态
 
-在 B2 seed2026 权重冻结后，对四个未见事件执行的一次性外部测试：`nepal-flooding`、`santa-rosa-wildfire`、`guatemala-volcano`、`sunda-tsunami`，共 **78,621 栋**已标注建筑（1,172 配对 tile、1,055 个有标签 tile）。
+在 seed2026 的 B1、B2 权重冻结后，对四个未见事件执行的一次性外部测试：`nepal-flooding`、`santa-rosa-wildfire`、`guatemala-volcano`、`sunda-tsunami`，共 **78,621 栋**已标注建筑（1,172 配对 tile、1,055 个有标签 tile）。
 
-同 seed 的 **B1 post-only 基线尚未训练**；本目录只记录 B2 的单独结果，**配对 bootstrap 与 B2 − B1 差值待补**。
-
-外部清单（与 seed3407 评估同一份，由 `tools/build_xview2_manifest.py` 从完整 xView2 GeoTIFF 归档重建）：
+外部清单（与 seed42/seed3407 评估同一份，由 `tools/build_xview2_manifest.py` 从完整 xView2 GeoTIFF 归档重建）：
 
 ```text
 SHA256  d4d87e927814a61e7aca0a093b12e5848086dc0b7d9830b6cd40548a6057cd24
@@ -14,50 +12,68 @@ SHA256  d4d87e927814a61e7aca0a093b12e5848086dc0b7d9830b6cd40548a6057cd24
 
 行级统计与 seed42 发布记录一致（78,621 栋；类别计数 61,877 / 5,281 / 4,939 / 6,524；剔除 4,537）；字节哈希与 seed42 版不同，原因是图像相对路径前缀不同。
 
-冻结对象：Checkpoint SHA256 `7f6219938c4dcb69f6a465b3252d559f7126e4dade99eeb2ea2325a7ccc89ce6`（best epoch 6）；共享 Stage-1 `9da72d7d…f94f`。
+冻结对象：
+
+| 模型 | Best epoch | Checkpoint SHA256 |
+| --- | ---: | --- |
+| B1 post-only (224) | 11 | `0fb88fc5345850de779a818be478dd6d3679e56712c2171d6dd5a7a157de22bf` |
+| B2 Champion (448) | 6 | `7f6219938c4dcb69f6a465b3252d559f7126e4dade99eeb2ea2325a7ccc89ce6` |
 
 ## 总体结果
 
-| 指标 | 数值 |
-| --- | ---: |
-| **Damage-only Macro-F1** | **0.250430** |
-| Four-class Macro-F1 | 0.354574 |
-| Accuracy | 0.522354 |
-| Balanced Accuracy | 0.441748 |
-| Binary Damage F1 | 0.404215 |
-| Mask Dice | 0.860745 |
+| 指标 | B1 post-only | B2 pre+post | B2 − B1 |
+| --- | ---: | ---: | ---: |
+| **Damage-only Macro-F1** | **0.267490** | 0.250430 | **−1.7060 pp** |
+| Four-class Macro-F1 | **0.382386** | 0.354574 | **−2.7812 pp** |
+| Accuracy | **0.589105** | 0.522354 | **−6.6751 pp** |
+| Balanced Accuracy | **0.461891** | 0.441748 | −2.0143 pp |
+| Binary Damage F1 | —（B2 0.404215） | — | — |
+| Mask Dice | — | 0.860745 | — |
+
+## 配对 tile bootstrap
+
+按 `(event, tile_id)` 聚类，5,000 次 paired bootstrap，随机种子 42（78,621 行 / 1,055 tile）：
+
+| B2 − B1 | Point | 95% CI Lower | 95% CI Upper |
+| --- | ---: | ---: | ---: |
+| **Damage-only Macro-F1** | **−0.017060** | **−0.025600** | **−0.008000** |
+| Four-class Macro-F1 | −0.027800 | −0.035900 | −0.019700 |
+
+**两个区间都完全低于 0**：在这个 seed 上，B2 在外部测试中**显著差于** B1。这与 seed42（+4.19 pp）和 seed3407（+2.97 pp）的方向相反。
 
 ## 分类别 F1
 
-| 类别 | F1 | Support |
-| --- | ---: | ---: |
-| no_damage | 0.667004 | 61,877 |
-| minor | 0.129886 | 5,281 |
-| major | 0.093413 | 4,939 |
-| destroyed | 0.527993 | 6,524 |
+| 类别 | Support | B1 F1 | B2 F1 |
+| --- | ---: | ---: | ---: |
+| no_damage | 61,877 | **0.727075** | 0.667004 |
+| minor | 5,281 | **0.157693** | 0.129886 |
+| major | 4,939 | 0.049154 | **0.093413** |
+| destroyed | 6,524 | **0.595623** | 0.527993 |
 
 ## 逐事件
 
-| Event | n | four-class | damage-only | accuracy |
-| --- | ---: | ---: | ---: | ---: |
-| guatemala-volcano | 813 | 0.6105 | 0.4926 | 0.9164 |
-| nepal-flooding | 41,582 | 0.2579 | 0.1357 | 0.4532 |
-| santa-rosa-wildfire | 21,869 | 0.3842 | 0.3064 | 0.5506 |
-| sunda-tsunami | 14,357 | 0.2311 | 0.0440 | 0.6574 |
+| Event | n | B1 four | B2 four | B1 dmg | B2 dmg | B1 acc | B2 acc |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| guatemala-volcano | 813 | 0.4437 | **0.6105** | 0.2840 | **0.4926** | 0.8364 | **0.9164** |
+| nepal-flooding | 41,582 | 0.2484 | **0.2579** | 0.1221 | **0.1357** | **0.4575** | 0.4532 |
+| santa-rosa-wildfire | 21,869 | **0.4351** | 0.3842 | **0.3155** | 0.3064 | **0.7219** | 0.5506 |
+| sunda-tsunami | 14,357 | **0.2331** | 0.2311 | 0.0242 | **0.0440** | **0.7539** | 0.6574 |
 
-## 与另外两个 seed 的 B2 外部结果对照
+B2 只在 Guatemala（+20.9 pp damage-only）明显更好，其余三个事件接近或更差；Santa Rosa 上 B2 的 accuracy 比 B1 低 17.1 pp。
 
-| seed | four-class | damage-only | accuracy |
+## 三个 seed 的外部 B2 − B1
+
+| seed | B1 damage-only | B2 damage-only | B2 − B1 |
 | ---: | ---: | ---: | ---: |
-| 42 | 0.374161 | 0.272172 | 0.536930 |
-| 3407 | 0.393861 | 0.293290 | 0.555780 |
-| **2026** | 0.354574 | 0.250430 | 0.522354 |
+| 42 | 0.230290 | 0.272172 | **+4.19 pp** |
+| 3407 | 0.263581 | 0.293290 | **+2.97 pp** |
+| 2026 | 0.267490 | 0.250430 | **−1.71 pp** |
 
-三个 seed 的外部结果同量级（damage-only 0.25–0.29），但**均低于外部多数类基线 accuracy 0.787**：跨事件域偏移仍是主要问题，不能表述为外部泛化成功。
+**方向不一致**：两个 seed 支持 B2 更好，一个 seed 相反。因此不能声称“B2 在跨事件外部测试中稳定优于 B1”。三个模型在外部测试上的 accuracy 都低于多数类基线 0.787，域偏移仍是主要问题。
 
 ## 限制
 
-- 只有 B2；同 seed B1 与配对 bootstrap 待补。
 - 单次外部评估；不得据此调参或重新选 checkpoint。
-- 完整管线比较口径（448 双流 + 定位 + mask 池化）；单独看不能归因于 pre 图像。
-- 外部清单为重新生成，字节哈希与 seed42 版不同（样本级统计一致），已在报告中说明。
+- 完整管线比较口径（224 单分支 vs 448 双流 + 定位 + mask 池化），差值不能归因于 pre 图像。
+- 外部清单为重新生成，字节哈希与 seed42 版不同（样本级统计一致）。
+- 三 seed 结果只描述训练随机性，不包含选轮/开发偏差，且样本量（4 个事件）有限。
